@@ -11,8 +11,8 @@ self.addEventListener("push", (event) => {
   const title = data.title || "Zenkatu";
   const options = {
     body: data.body || "",
-    icon: data.icon || "/favicon.ico",
-    badge: "/favicon.ico",
+    icon: data.icon || "/favicon.png",
+    badge: "/favicon.png",
     image: data.image || undefined,
     data: { url: data.url || "/" },
     vibrate: [100, 50, 100],
