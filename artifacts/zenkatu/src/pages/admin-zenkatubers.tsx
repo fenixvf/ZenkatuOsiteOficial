@@ -917,7 +917,7 @@ export default function AdminZenkatubers() {
                       </div>
                     </div>
                   ) : (
-                    <div className="flex items-center justify-between gap-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
                         {z.photoUrl ? (
                           <img src={z.photoUrl} alt="" className="w-8 h-8 rounded-full object-cover shrink-0" />
@@ -960,7 +960,7 @@ export default function AdminZenkatubers() {
                           )}
                         </div>
                       </div>
-                      <div className="flex gap-1.5 shrink-0">
+                      <div className="flex gap-1.5 shrink-0 flex-wrap">
                         <Button
                           size="sm"
                           variant="outline"

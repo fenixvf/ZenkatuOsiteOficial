@@ -102,13 +102,13 @@ export default function ZenkatuberPortal() {
 
   return (
     <div className="container max-w-4xl mx-auto px-4 py-10">
-      <div className="flex items-center gap-3 mb-8">
-        <BadgeCheck className="w-7 h-7 text-blue-400" />
+      <div className="flex flex-wrap items-start gap-3 mb-8">
+        <BadgeCheck className="w-7 h-7 text-blue-400 shrink-0" />
         <div>
           <h1 className="font-display text-3xl font-bold text-foreground">Meus Projetos</h1>
           <p className="text-muted-foreground mt-0.5">Gerencie suas obras e episódios.</p>
         </div>
-        <div className="ml-auto flex items-center gap-3">
+        <div className="ml-auto flex flex-wrap items-center gap-3">
           {!obrasLoading && (
             <span className={[
               "text-xs font-medium px-2.5 py-1 rounded-full border",

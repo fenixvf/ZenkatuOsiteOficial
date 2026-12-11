@@ -1,13 +1,25 @@
-import { Compass, Home, Tags, UserRound } from "lucide-react";
+import { Compass, Home, Layers, LayoutDashboard, Tags, UserRound } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/lib/auth-context";
 
-const destinations = [
+type Destination = {
+  href: string;
+  label: string;
+  icon: React.ElementType;
+};
+
+const baseDestinations: Destination[] = [
   { href: "/", label: "Início", icon: Home },
   { href: "/generos", label: "Gêneros", icon: Tags },
   { href: "/descobrir", label: "Descobrir", icon: Compass },
-  { href: "/perfil", label: "Perfil", icon: UserRound },
 ];
+
+const perfilDestination: Destination = {
+  href: "/perfil",
+  label: "Perfil",
+  icon: UserRound,
+};
 
 function isCurrentDestination(location: string, href: string) {
   if (href === "/") return location === "/";
@@ -19,13 +31,26 @@ function isCurrentDestination(location: string, href: string) {
 
 export function MobileBottomNav() {
   const [location] = useLocation();
+  const { isAdmin, isZenkatuber } = useAuth();
+
+  const areaDestination: Destination | null = isAdmin
+    ? { href: "/admin", label: "Admin", icon: LayoutDashboard }
+    : isZenkatuber
+      ? { href: "/meus-projetos", label: "Projetos", icon: Layers }
+      : null;
+
+  const destinations = [
+    ...baseDestinations,
+    ...(areaDestination ? [areaDestination] : []),
+    perfilDestination,
+  ];
 
   return (
     <nav
       aria-label="Navegação principal"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border/70 bg-background/90 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_30px_rgba(0,0,0,0.28)] backdrop-blur-xl lg:hidden"
     >
-      <div className="mx-auto flex h-16 max-w-lg items-center justify-around px-2">
+      <div className="mx-auto flex h-16 max-w-lg items-center justify-around px-1">
         {destinations.map(({ href, label, icon: Icon }) => {
           const active = isCurrentDestination(location, href);
 
