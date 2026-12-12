@@ -2,28 +2,34 @@ import { useMemo, useState } from "react";
 import { useListUsuarios } from "@workspace/api-client-react";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
-import { Users, Search, CalendarDays, SearchX, ArrowUpRight } from "lucide-react";
+import {
+  Users,
+  Search,
+  CalendarDays,
+  SearchX,
+  ArrowUpRight,
+  ArrowRight,
+  Cat,
+  Building2,
+  Sparkles,
+  Plus,
+} from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { VerifiedBadge } from "@/components/verified-badge";
+import { useAuth } from "@/lib/auth-context";
+import { useEstudios, findStudioByOwner, type Estudio } from "@/lib/studios";
+import { SOCIAL_PLATFORMS } from "@/lib/social-platforms";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
-function roleBadge(isZenkatuber: boolean, role: string) {
-  if (isZenkatuber) {
-    return { label: "Zenkatuber", className: "bg-blue-500/15 text-blue-300 border-blue-500/30" };
-  }
-  if (role === "admin") {
-    return { label: "Admin", className: "bg-amber-500/15 text-amber-300 border-amber-500/30" };
-  }
-  return { label: "Membro", className: "bg-secondary/70 text-muted-foreground border-border" };
-}
+const SECTION_LIMIT = 6;
 
 function AccountAvatar({
   photoUrl,
   username,
-  size = "h-16 w-16",
-  text = "text-2xl",
+  size = "h-24 w-24",
+  text = "text-3xl",
 }: {
   photoUrl?: string | null;
   username?: string | null;
@@ -34,14 +40,12 @@ function AccountAvatar({
   const showImage = !!photoUrl && !broken;
 
   return (
-    <div
-      className={`${size} shrink-0 rounded-full overflow-hidden border-2 border-border bg-secondary flex items-center justify-center`}
-    >
+    <div className={`${size} shrink-0 overflow-hidden rounded-full bg-secondary flex items-center justify-center`}>
       {showImage ? (
         <img
           src={photoUrl as string}
           alt={username || "Avatar"}
-          className="w-full h-full object-cover"
+          className="h-full w-full object-cover"
           onError={() => setBroken(true)}
           loading="lazy"
         />
@@ -54,155 +58,394 @@ function AccountAvatar({
   );
 }
 
+function SectionHeader({
+  icon: Icon,
+  title,
+  subtitle,
+  accent,
+  total,
+  expanded,
+  onToggle,
+}: {
+  icon: typeof Cat;
+  title: string;
+  subtitle: string;
+  accent: "amber" | "violet" | "sky";
+  total: number;
+  expanded: boolean;
+  onToggle: () => void;
+}) {
+  const tone = {
+    amber: {
+      icon: "border-amber-400/30 bg-amber-400/10 text-amber-300",
+      title: "text-amber-300",
+      link: "text-amber-300 hover:text-amber-200",
+    },
+    violet: {
+      icon: "border-violet-400/30 bg-violet-400/10 text-violet-300",
+      title: "text-violet-300",
+      link: "text-violet-300 hover:text-violet-200",
+    },
+    sky: {
+      icon: "border-sky-400/30 bg-sky-400/10 text-sky-300",
+      title: "text-sky-300",
+      link: "text-sky-300 hover:text-sky-200",
+    },
+  }[accent];
+
+  return (
+    <div className="mb-5 flex items-end justify-between gap-4">
+      <div className="flex min-w-0 items-center gap-3">
+        <span className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${tone.icon}`}>
+          <Icon className="h-5 w-5" />
+        </span>
+        <div className="min-w-0">
+          <h2 className={`font-display text-2xl font-bold leading-tight sm:text-3xl ${tone.title}`}>{title}</h2>
+          <p className="truncate text-xs text-muted-foreground sm:text-sm">{subtitle}</p>
+        </div>
+      </div>
+      {total > SECTION_LIMIT && (
+        <button
+          type="button"
+          onClick={onToggle}
+          className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs font-bold uppercase tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm ${tone.link}`}
+        >
+          {expanded ? "Ver menos" : "Ver todos"}
+          <ArrowRight className={`h-4 w-4 transition-transform ${expanded ? "-rotate-90" : ""}`} />
+        </button>
+      )}
+    </div>
+  );
+}
+
+function DubladorCard({ usuario, index }: { usuario: any; index: number }) {
+  return (
+    <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(index * 0.04, 0.4) }}>
+      <Link
+        href={`/perfil/${usuario.uid}`}
+        aria-label={`Abrir perfil público de ${usuario.username || "zenkatuber"}`}
+        data-testid={`link-profile-${usuario.uid}`}
+        className="group relative flex h-full flex-col items-center gap-3 overflow-hidden rounded-2xl border border-white/5 bg-gradient-to-b from-card/90 to-background/70 px-4 py-6 text-center transition-all hover:-translate-y-0.5 hover:border-amber-300/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-8 top-2 h-28 rounded-full bg-amber-400/10 blur-2xl transition-opacity group-hover:opacity-100 sm:opacity-60"
+        />
+        <div className="relative">
+          <div className="rounded-full bg-[conic-gradient(from_140deg,#fbbf24,#fb7185,#a855f7,#fbbf24)] p-[2px] shadow-[0_0_24px_-6px_rgba(251,191,36,0.55)]">
+            <div className="rounded-full border-[3px] border-background p-0.5">
+              <AccountAvatar photoUrl={usuario.photoUrl} username={usuario.username} />
+            </div>
+          </div>
+        </div>
+
+        <div className="min-w-0 w-full">
+          <div className="flex items-center justify-center gap-1.5">
+            <p className="min-w-0 truncate font-display text-lg font-bold text-foreground transition-colors group-hover:text-amber-200">
+              {usuario.username || "Sem nome"}
+            </p>
+            <VerifiedBadge verifiedAt={usuario.verifiedAt} size="sm" />
+          </div>
+        </div>
+
+        <span className="mt-auto inline-flex items-center gap-1 text-xs font-semibold text-foreground/70 transition-colors group-hover:text-amber-200">
+          Ver perfil <ArrowUpRight className="h-3.5 w-3.5" />
+        </span>
+      </Link>
+    </motion.div>
+  );
+}
+
+function StudioCard({ estudio, index }: { estudio: Estudio; index: number }) {
+  const icons = SOCIAL_PLATFORMS.filter((platform) => estudio.links[platform.key]);
+
+  return (
+    <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(index * 0.04, 0.4) }}>
+      <Link
+        href={`/estudio/${estudio.slug}`}
+        data-testid={`link-studio-${estudio.slug}`}
+        className="group flex h-full flex-col gap-3 rounded-2xl border border-white/5 bg-card/80 p-4 transition-all hover:-translate-y-0.5 hover:border-violet-300/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <div className="flex items-center gap-3">
+          <span className="relative inline-flex shrink-0 rounded-2xl bg-gradient-to-br from-violet-400/70 via-fuchsia-400/40 to-sky-400/60 p-[1.5px]">
+            <span className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl bg-background">
+              {estudio.iconUrl ? (
+                <img src={estudio.iconUrl} alt="" className="h-full w-full object-cover" loading="lazy" />
+              ) : (
+                <Building2 className="h-7 w-7 text-violet-300" />
+              )}
+            </span>
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-display text-lg font-bold text-foreground transition-colors group-hover:text-violet-200">
+              {estudio.nome}
+            </p>
+            <p className="truncate text-xs text-muted-foreground">
+              {estudio.owner?.username ? `@${estudio.owner.username}` : "Estúdio Zenkatu"}
+            </p>
+          </div>
+        </div>
+
+        <p className="line-clamp-2 text-sm leading-snug text-muted-foreground">{estudio.descricao}</p>
+
+        <div className="mt-auto flex items-center justify-between gap-2 border-t border-border/40 pt-3">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+            <Users className="h-3.5 w-3.5" />
+            {estudio.membros.length} {estudio.membros.length === 1 ? "membro" : "membros"}
+          </span>
+          <div className="flex items-center gap-1">
+            {icons.slice(0, 4).map(({ key, icon: Icon, color }) => (
+              <Icon key={key} className={`h-3.5 w-3.5 ${color}`} />
+            ))}
+            {icons.length === 0 && <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground" />}
+          </div>
+        </div>
+      </Link>
+    </motion.div>
+  );
+}
+
 export default function Descobrir() {
   const { data: usuariosRaw, isLoading, isError, refetch } = useListUsuarios();
+  const { data: estudiosRaw, isLoading: estudiosLoading, isError: estudiosError, refetch: refetchEstudios } =
+    useEstudios();
+  const { isZenkatuber, userProfile, currentUser } = useAuth();
   const [query, setQuery] = useState("");
+  const [expandidos, setExpandidos] = useState<Record<string, boolean>>({});
 
   const usuarios = useMemo(
     () => (Array.isArray(usuariosRaw) ? usuariosRaw : []),
     [usuariosRaw],
   );
+  const estudios = useMemo(
+    () => (Array.isArray(estudiosRaw) ? estudiosRaw : []),
+    [estudiosRaw],
+  );
 
-  const filtered = useMemo(() => {
-    const term = query.trim().toLowerCase();
-    if (!term) return usuarios;
-    return usuarios.filter((u) => (u.username || "").toLowerCase().includes(term));
-  }, [usuarios, query]);
+  const term = query.trim().toLowerCase();
+  const matches = (values: Array<string | null | undefined>) =>
+    !term || values.some((value) => (value || "").toLowerCase().includes(term));
+
+  const zenkatubers = useMemo(
+    () => usuarios.filter((u) => u.isZenkatuber && matches([u.username])),
+    [usuarios, term],
+  );
+  const membros = useMemo(
+    () => usuarios.filter((u) => !u.isZenkatuber && matches([u.username])),
+    [usuarios, term],
+  );
+  const estudiosFiltrados = useMemo(
+    () =>
+      estudios.filter((estudio) =>
+        matches([estudio.nome, estudio.descricao, estudio.owner?.username]),
+      ),
+    [estudios, term],
+  );
+
+  const isExpanded = (key: string) => !!expandidos[key];
+  const toggle = (key: string) => setExpandidos((prev) => ({ ...prev, [key]: !prev[key] }));
+  const visible = <T,>(items: T[], key: string) =>
+    isExpanded(key) ? items : items.slice(0, SECTION_LIMIT);
+
+  const meuEstudio = findStudioByOwner(estudios, currentUser?.uid);
+  const totalEncontrado = zenkatubers.length + membros.length + estudiosFiltrados.length;
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="container max-w-screen-xl mx-auto px-4 py-8 sm:py-12"
+      className="container mx-auto max-w-screen-xl px-4 py-8 sm:py-10"
     >
-      <div className="relative mb-8 overflow-hidden rounded-2xl border border-border bg-card/70 px-5 py-7 sm:px-8 sm:py-9">
+      <div className="relative mb-7 overflow-hidden rounded-2xl border border-border bg-card/70 px-5 py-7 sm:px-8 sm:py-9">
         <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-20 h-64 w-64 rounded-full bg-primary/10 blur-3xl" />
-        <div className="relative">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="rounded-xl border border-primary/20 bg-primary/10 p-2.5 text-primary">
-              <Users className="w-6 h-6" />
-            </div>
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-primary">Comunidade Zenkatu</p>
-              <h1 className="font-display text-3xl font-bold text-foreground sm:text-4xl">Descobrir pessoas</h1>
-            </div>
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 -left-10 h-56 w-56 rounded-full bg-violet-500/10 blur-3xl" />
+        <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+          <div className="rounded-xl border border-primary/20 bg-primary/10 p-2.5 text-primary">
+            <Sparkles className="h-6 w-6" />
           </div>
-          <p className="max-w-2xl pl-0 text-sm leading-relaxed text-muted-foreground sm:pl-[3.75rem]">
-            Encontre vozes, criadores e colaboradores. Abra um perfil para conhecer o portfólio e os projetos confirmados de cada pessoa.
-          </p>
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-primary">Comunidade Zenkatu</p>
+            <h1 className="font-display text-3xl font-bold text-foreground sm:text-4xl">Descobrir</h1>
+            <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+              Vozes, projetos e estúdios de fandublagem. Abra um perfil ou um estúdio para conhecer o elenco.
+            </p>
+          </div>
         </div>
       </div>
 
-      <div className="mb-7 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="relative w-full max-w-lg">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+      <div className="relative mb-8 w-full max-w-xl">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
-          aria-label="Buscar pessoas pelo nome de usuário"
+          aria-label="Buscar zenkatubers, estúdios e membros"
           data-testid="input-search-people"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Buscar conta pelo nome de usuário..."
+          placeholder="Buscar zenkatuber, estúdio ou membro..."
           className="h-11 rounded-xl border-border bg-secondary/60 pl-10 focus-visible:ring-primary/50"
         />
       </div>
-      <p className="text-xs text-muted-foreground">Acesse um perfil público para ver mais</p>
-      </div>
 
-      {isLoading ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-          {[...Array(8)].map((_, i) => (
-            <Skeleton key={i} className="h-40 rounded-xl" />
-          ))}
-        </div>
-      ) : isError ? (
-        <div role="alert" className="rounded-2xl border border-destructive/25 bg-card px-6 py-14 text-center">
-          <Users className="mx-auto mb-3 h-9 w-9 text-muted-foreground" />
-          <p className="font-semibold text-foreground">Não foi possível carregar as pessoas.</p>
-          <p className="mt-1 text-sm text-muted-foreground">Tente novamente em alguns instantes.</p>
-          <button type="button" data-testid="button-retry-discover" onClick={() => refetch()} className="mt-5 rounded-lg border border-border px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary/50 hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            Tentar novamente
-          </button>
-        </div>
-      ) : filtered.length === 0 ? (
-        <div className="text-center py-20 border-2 border-dashed border-border rounded-xl text-muted-foreground">
-          <SearchX className="w-10 h-10 mx-auto mb-3 opacity-30" />
-          <p className="font-medium">Nenhuma conta encontrada.</p>
-          <p className="text-sm mt-1">
-            {query ? "Tente outro nome de usuário." : "Ainda não há contas vinculadas."}
-          </p>
-        </div>
-      ) : (
-        <>
-          <p className="text-xs text-muted-foreground mb-4 uppercase tracking-wider">
-            {filtered.length} {filtered.length === 1 ? "conta" : "contas"}
-          </p>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
-            {filtered.map((usuario, index) => {
-              const badge = roleBadge(usuario.isZenkatuber, usuario.role);
-
-              return (
-                <motion.div
-                  key={usuario.uid}
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: Math.min(index * 0.04, 0.4) }}
-                >
-                  <Link
-                    href={`/perfil/${usuario.uid}`}
-                    aria-label={`Abrir perfil público de ${usuario.username || "membro"}`}
-                    data-testid={`link-profile-${usuario.uid}`}
-                    className="group relative flex h-full min-h-36 items-center gap-4 rounded-xl border border-border bg-card/80 p-4 text-left transition-all hover:-translate-y-0.5 hover:border-primary/45 hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-48 sm:flex-col sm:justify-center sm:gap-3 sm:p-5 sm:text-center"
-                  >
-                      <div className="relative">
-                        <AccountAvatar
-                          photoUrl={usuario.photoUrl}
-                          username={usuario.username}
-                          size="h-20 w-20"
-                          text="text-3xl"
-                        />
-                        <div className="absolute -bottom-1 -right-1 rounded-full bg-background p-0.5" aria-hidden="true">
-                          <span
-                            className={`block h-3 w-3 rounded-full border-2 border-background ${
-                              usuario.isZenkatuber ? "bg-blue-400" : "bg-emerald-400"
-                            }`}
-                            title={usuario.isZenkatuber ? "Zenkatuber" : "Conta ativa"}
-                          />
-                        </div>
-                      </div>
-
-                      <div className="min-w-0 flex-1 space-y-1.5 sm:flex-none sm:w-full">
-                        <div className="flex items-center justify-center gap-1.5 min-w-0">
-                          <p className="min-w-0 font-semibold text-sm truncate text-foreground group-hover:text-primary transition-colors">
-                            {usuario.username || "Sem nome"}
-                          </p>
-                          {usuario.isZenkatuber && (
-                            <VerifiedBadge verifiedAt={usuario.verifiedAt} size="sm" />
-                          )}
-                        </div>
-
-                        <span
-                          className={`inline-block text-[10px] px-2 py-0.5 rounded-full border ${badge.className}`}
-                        >
-                          {badge.label}
-                        </span>
-
-                        <p className="flex items-center justify-center gap-1 text-[11px] text-muted-foreground/70">
-                          <CalendarDays className="w-3 h-3" />
-                          {usuario.createdAt
-                            ? format(new Date(usuario.createdAt), "MM/yyyy", { locale: ptBR })
-                            : "Membro Zenkatu"}
-                        </p>
-                      </div>
-                      <span className="inline-flex shrink-0 items-center gap-1.5 self-center text-xs font-semibold text-primary sm:mt-1">
-                        Ver perfil <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                      </span>
-                  </Link>
-                </motion.div>
-              );
-            })}
+      {/* Zenkatubers */}
+      <section className="mb-10">
+        <SectionHeader
+          icon={Cat}
+          title="Zenkatubers"
+          subtitle="Vozes para conhecer"
+          accent="amber"
+          total={zenkatubers.length}
+          expanded={isExpanded("zenkatubers")}
+          onToggle={() => toggle("zenkatubers")}
+        />
+        {isLoading ? (
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+            {[...Array(4)].map((_, i) => (
+              <Skeleton key={i} className="h-56 rounded-2xl" />
+            ))}
           </div>
-        </>
+        ) : isError ? (
+          <div role="alert" className="rounded-2xl border border-destructive/25 bg-card px-6 py-10 text-center">
+            <p className="font-semibold text-foreground">Não foi possível carregar os Zenkatubers.</p>
+            <button
+              type="button"
+              data-testid="button-retry-discover"
+              onClick={() => refetch()}
+              className="mt-4 rounded-lg border border-border px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary/50 hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Tentar novamente
+            </button>
+          </div>
+        ) : zenkatubers.length === 0 ? (
+          <p className="rounded-2xl border border-dashed border-border px-5 py-8 text-center text-sm text-muted-foreground">
+            {term ? "Nenhum Zenkatuber encontrado para esta busca." : "Nenhum Zenkatuber cadastrado ainda."}
+          </p>
+        ) : (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+            {visible(zenkatubers, "zenkatubers").map((usuario, index) => (
+              <DubladorCard key={usuario.uid} usuario={usuario} index={index} />
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Estúdios */}
+      <section className="mb-10">
+        <SectionHeader
+          icon={Building2}
+          title="Estúdios"
+          subtitle="Quem produz fandublagem na Zenkatu"
+          accent="violet"
+          total={estudiosFiltrados.length}
+          expanded={isExpanded("estudios")}
+          onToggle={() => toggle("estudios")}
+        />
+        {estudiosLoading ? (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {[...Array(3)].map((_, i) => (
+              <Skeleton key={i} className="h-40 rounded-2xl" />
+            ))}
+          </div>
+        ) : estudiosError ? (
+          <div role="alert" className="rounded-2xl border border-destructive/25 bg-card px-6 py-10 text-center">
+            <p className="font-semibold text-foreground">Não foi possível carregar os estúdios.</p>
+            <button
+              type="button"
+              onClick={() => refetchEstudios()}
+              className="mt-4 rounded-lg border border-border px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary/50 hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Tentar novamente
+            </button>
+          </div>
+        ) : estudiosFiltrados.length > 0 ? (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+            {visible(estudiosFiltrados, "estudios").map((estudio, index) => (
+              <StudioCard key={estudio.id} estudio={estudio} index={index} />
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-dashed border-border bg-card/40 px-6 py-8 text-center">
+            <Building2 className="mx-auto mb-3 h-8 w-8 text-violet-300/60" />
+            <p className="text-sm font-semibold text-foreground">
+              {term ? "Nenhum estúdio encontrado para esta busca." : "Ainda não há estúdios registrados."}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Zenkatubers podem registrar o próprio estúdio no perfil.
+            </p>
+          </div>
+        )}
+
+        {isZenkatuber && userProfile && (
+          <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-violet-300/25 bg-violet-500/5 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <p className="font-display text-lg font-bold text-violet-200">
+                {meuEstudio ? meuEstudio.nome : "Você ainda não registrou seu estúdio"}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {meuEstudio
+                  ? "Atualize ícone, descrição, redes e membros no seu perfil."
+                  : "Mostre quem produz o seu projeto: ícone, descrição, redes sociais e membros."}
+              </p>
+            </div>
+            <Link
+              href="/perfil?aba=estudio"
+              className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-violet-500/90 px-4 text-sm font-semibold text-white transition-colors hover:bg-violet-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {meuEstudio ? "Editar estúdio" : (<><Plus className="h-4 w-4" /> Registrar estúdio</>)}
+            </Link>
+          </div>
+        )}
+      </section>
+
+      {/* Membros */}
+      <section>
+        <SectionHeader
+          icon={Users}
+          title="Membros"
+          subtitle="Gente que acompanha a comunidade"
+          accent="sky"
+          total={membros.length}
+          expanded={isExpanded("membros")}
+          onToggle={() => toggle("membros")}
+        />
+        {isLoading ? (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {[...Array(4)].map((_, i) => (
+              <Skeleton key={i} className="h-16 rounded-xl" />
+            ))}
+          </div>
+        ) : membros.length === 0 ? (
+          <p className="rounded-2xl border border-dashed border-border px-5 py-8 text-center text-sm text-muted-foreground">
+            <SearchX className="mx-auto mb-2 h-7 w-7 opacity-30" />
+            {term ? "Nenhum membro encontrado para esta busca." : "Nenhum membro cadastrado ainda."}
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {visible(membros, "membros").map((usuario) => (
+              <Link
+                key={usuario.uid}
+                href={`/perfil/${usuario.uid}`}
+                className="group flex min-h-16 items-center gap-3 rounded-xl border border-border bg-card/60 p-3 transition-all hover:border-sky-300/40 hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <AccountAvatar photoUrl={usuario.photoUrl} username={usuario.username} size="h-11 w-11" text="text-lg" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-foreground group-hover:text-sky-200">
+                    {usuario.username || "Sem nome"}
+                  </p>
+                  <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                    <CalendarDays className="h-3 w-3" />
+                    {usuario.createdAt
+                      ? `Desde ${format(new Date(usuario.createdAt), "MM/yyyy", { locale: ptBR })}`
+                      : "Membro Zenkatu"}
+                  </p>
+                </div>
+                <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {!isLoading && !estudiosLoading && totalEncontrado === 0 && (
+        <p className="mt-8 text-center text-xs text-muted-foreground">Nenhum resultado para a sua busca.</p>
       )}
     </motion.div>
   );

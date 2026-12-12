@@ -18,6 +18,7 @@ import {
   ExternalLink,
   Film,
   User,
+  Building2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -26,6 +27,7 @@ import { useAuth } from "@/lib/auth-context";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { groupProfileProjects } from "@/lib/profile-projects";
+import { useEstudios, findStudioByOwner } from "@/lib/studios";
 
 function PublicAvatar({
   photoUrl,
@@ -88,6 +90,12 @@ export default function PerfilPublico() {
   const portfolio = usuario?.voicePortfolio ?? [];
 
   const isOwnProfile = !!currentUser && currentUser.uid === uid;
+
+  const { data: estudiosRaw } = useEstudios();
+  const estudio = findStudioByOwner(
+    Array.isArray(estudiosRaw) ? estudiosRaw : [],
+    uid,
+  );
 
   if (isLoading) {
     return (
@@ -239,6 +247,40 @@ export default function PerfilPublico() {
             <div className="mt-4 w-full rounded-xl border border-dashed border-border bg-background/30 p-4 text-left">
               <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Biografia</p>
               <p className="mt-1 text-sm text-muted-foreground">Esta pessoa ainda não adicionou uma biografia.</p>
+            </div>
+          )}
+
+          {estudio && (
+            <div className="mt-3 w-full rounded-xl border border-violet-300/25 bg-violet-500/5 p-4 text-left sm:p-5">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-xs font-semibold uppercase tracking-wider text-violet-200">Estúdio</p>
+                <Link
+                  href={`/estudio/${estudio.slug}`}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-violet-200 transition-colors hover:text-violet-100"
+                >
+                  Ver estúdio <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+              <Link
+                href={`/estudio/${estudio.slug}`}
+                className="mt-3 flex items-center gap-3 rounded-lg border border-border bg-background/60 p-3 transition-colors hover:border-violet-300/40"
+              >
+                <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-violet-300/30 bg-background">
+                  {estudio.iconUrl ? (
+                    <img src={estudio.iconUrl} alt={estudio.nome} className="h-full w-full object-cover" loading="lazy" />
+                  ) : (
+                    <Building2 className="h-6 w-6 text-violet-300" />
+                  )}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-display text-lg font-bold text-foreground">{estudio.nome}</p>
+                  <p className="line-clamp-2 text-xs text-muted-foreground">{estudio.descricao}</p>
+                </div>
+              </Link>
+              <p className="mt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                <Users className="h-3 w-3" />
+                {estudio.membros.length} {estudio.membros.length === 1 ? "membro" : "membros"}
+              </p>
             </div>
           )}
 

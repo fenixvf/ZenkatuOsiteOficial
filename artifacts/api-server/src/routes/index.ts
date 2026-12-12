@@ -15,6 +15,7 @@ import shareRouter from "./share";
 import imagenesRouter from "./imagenes";
 import avaliacoesRouter from "./avaliacoes";
 import convitesRouter from "./convites";
+import estudiosRouter from "./estudios";
 
 const router: IRouter = Router();
 
@@ -34,5 +35,6 @@ router.use(configRouter);
 router.use(pushRouter);
 router.use(zenkatuberRouter);
 router.use(convitesRouter);
+router.use(estudiosRouter);
 
 export default router;

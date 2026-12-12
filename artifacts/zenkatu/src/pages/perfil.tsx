@@ -48,6 +48,7 @@ import {
   X,
   Film,
   UserRound,
+  Building2,
 } from "lucide-react";
 import { VerifiedBadge } from "@/components/verified-badge";
 import { useToast } from "@/hooks/use-toast";
@@ -55,6 +56,7 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { usePushNotifications } from "@/hooks/use-push-notifications";
 import { groupProfileProjects } from "@/lib/profile-projects";
+import { StudioForm } from "@/components/studio-form";
 
 // Somente links do Google Drive são aceitos no portfólio de voz.
 const DRIVE_HOSTS = [
@@ -99,8 +101,13 @@ export default function Perfil() {
   const [localPrefs, setLocalPrefs] = useState({ notifyEpisodios: true, notifyObras: true });
   const [prefsSaving, setPrefsSaving] = useState(false);
 
-  // Abas do perfil: edição, notificações de cast e personagens feitos.
-  const [activeTab, setActiveTab] = useState<"perfil" | "notificacoes" | "personagens">("perfil");
+  // Abas do perfil: edição, estúdio, notificações de cast e personagens feitos.
+  const [activeTab, setActiveTab] = useState<"perfil" | "estudio" | "notificacoes" | "personagens">(() => {
+    if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("aba") === "estudio") {
+      return "estudio";
+    }
+    return "perfil";
+  });
   const uid = currentUser?.uid ?? "";
 
   const { data: convitesRaw, isLoading: convitesLoading, refetch: refetchConvites } =
@@ -434,6 +441,19 @@ export default function Perfil() {
     currentUser?.photoURL ||
     "";
 
+  const tabs: Array<{
+    key: "perfil" | "estudio" | "notificacoes" | "personagens";
+    label: string;
+    icon: typeof UserRound;
+  }> = [
+    { key: "perfil", label: "Meu perfil", icon: UserRound },
+    { key: "notificacoes", label: "Notificações", icon: Bell },
+    ...(userProfile.isZenkatuber
+      ? [{ key: "estudio" as const, label: "Estúdio", icon: Building2 }]
+      : []),
+    { key: "personagens", label: "Projetos", icon: Film },
+  ];
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -524,13 +544,7 @@ export default function Perfil() {
 
         {/* Abas do perfil */}
         <div role="group" aria-label="Seções do perfil" className="flex min-w-0 gap-1 overflow-x-auto rounded-xl border border-border bg-card/50 p-1 backdrop-blur">
-          {(
-            [
-              { key: "perfil", label: "Meu perfil", icon: UserRound },
-              { key: "notificacoes", label: "Notificações", icon: Bell },
-              { key: "personagens", label: "Projetos", icon: Film },
-            ] as const
-          ).map((tab) => (
+          {tabs.map((tab) => (
             <button
               key={tab.key}
               type="button"
@@ -1190,6 +1204,11 @@ export default function Perfil() {
               )}
             </CardContent>
           </Card>
+        )}
+
+        {/* Estúdio do Zenkatuber */}
+        {activeTab === "estudio" && userProfile.isZenkatuber && (
+          <StudioForm ownerUid={currentUser?.uid ?? ""} />
         )}
 
       </div>
