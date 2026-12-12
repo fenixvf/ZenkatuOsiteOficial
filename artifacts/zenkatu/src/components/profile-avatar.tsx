@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import type { Cosmetico, CosmeticoPerfil } from "@/lib/loja";
 
@@ -53,6 +53,7 @@ export function ProfileAvatar({
   bareRing = true,
 }: ProfileAvatarProps) {
   const [broken, setBroken] = useState(false);
+  useEffect(() => setBroken(false), [photoUrl]);
   const moldura = cosmeticos?.moldura;
   const efeito = cosmeticos?.efeito;
   const temFoto = !!photoUrl && !broken;

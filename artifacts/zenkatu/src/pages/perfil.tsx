@@ -198,7 +198,6 @@ export default function Perfil() {
   const [isSaving, setIsSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [avatarBroken, setAvatarBroken] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -391,7 +390,6 @@ export default function Perfil() {
     const file = e.target.files?.[0];
     if (!file) return;
     setIsUploading(true);
-    setAvatarBroken(false);
 
     const reader = new FileReader();
     reader.onload = (event) => {
@@ -409,7 +407,6 @@ export default function Perfil() {
         canvas.height = SIZE;
         ctx?.drawImage(img, sx, sy, minDim, minDim, 0, 0, SIZE, SIZE);
 
-        setAvatarBroken(false);
         setPreviewUrl(canvas.toDataURL("image/webp", 0.75));
 
         canvas.toBlob(
@@ -506,24 +503,19 @@ export default function Perfil() {
           </div>
           <CardContent className="relative -mt-16 flex flex-col items-center px-5 pb-7 text-center sm:-mt-[4.5rem] sm:px-8">
             <div className="relative group shrink-0">
-              <div className="h-28 w-28 overflow-hidden rounded-full border-4 border-background bg-secondary shadow-xl sm:h-32 sm:w-32">
-                {avatarSrc && !avatarBroken ? (
-                  <img
-                    src={avatarSrc}
-                    alt={`Foto de perfil de ${userProfile.username || "sua conta"}`}
-                    className="h-full w-full object-cover"
-                    onError={() => setAvatarBroken(true)}
-                  />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center font-display text-4xl font-bold text-muted-foreground">{userProfile.username?.[0]?.toUpperCase() || "Z"}</div>
-                )}
-              </div>
+              <ProfileAvatar
+                photoUrl={avatarSrc || null}
+                username={userProfile.username}
+                size={112}
+                cosmeticos={cosmeticosPorUid.get(uid) ?? null}
+                className="!h-28 !w-28 drop-shadow-xl sm:!h-32 sm:!w-32"
+              />
               <button
                 type="button"
                 aria-label="Alterar foto de perfil"
                 data-testid="button-change-avatar"
                 disabled={isUploading}
-                className="absolute inset-0 flex cursor-pointer items-center justify-center rounded-full bg-background/75 text-foreground opacity-0 transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover:opacity-100 disabled:cursor-wait disabled:opacity-100"
+                className="absolute inset-0 z-30 flex cursor-pointer items-center justify-center rounded-full bg-background/75 text-foreground opacity-0 transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover:opacity-100 disabled:cursor-wait disabled:opacity-100"
                 onClick={handleAvatarClick}
               >
                 {isUploading ? (
@@ -543,9 +535,13 @@ export default function Perfil() {
             </div>
 
             <div className="flex items-center gap-2 mt-3 min-w-0">
-              <h1 className="font-display text-2xl font-bold text-foreground truncate sm:text-3xl">
+              <h1
+                className="font-display text-2xl font-bold text-foreground truncate sm:text-3xl"
+                style={estiloDoNome(cosmeticosPorUid.get(uid))}
+              >
                 {userProfile.username || "Sem nome de usuário"}
               </h1>
+              <ProfileBadge cosmeticos={cosmeticosPorUid.get(uid)} />
               {userProfile.isZenkatuber && (
                 <VerifiedBadge verifiedAt={userProfile.verifiedAt ?? null} size="lg" />
               )}

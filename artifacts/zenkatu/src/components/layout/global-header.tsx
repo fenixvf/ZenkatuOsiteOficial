@@ -1,7 +1,8 @@
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/lib/auth-context";
 import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { ProfileAvatar } from "@/components/profile-avatar";
+import { useCosmeticosPorUid } from "@/lib/loja";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -311,6 +312,8 @@ export function GlobalHeader() {
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const { toast } = useToast();
   const push = usePushNotificationsContext();
+  const cosmeticosPorUid = useCosmeticosPorUid();
+  const meusCosmeticos = currentUser ? cosmeticosPorUid.get(currentUser.uid) ?? null : null;
 
   return (
     <>
@@ -355,17 +358,12 @@ export function GlobalHeader() {
                     variant="ghost"
                     className="relative h-10 w-10 rounded-full border border-border"
                   >
-                    <Avatar className="h-10 w-10">
-                      <AvatarImage
-                        src={userProfile?.photoUrl || currentUser.photoURL || ""}
-                        alt={userProfile?.username || "Avatar"}
-                      />
-                      <AvatarFallback className="bg-card text-card-foreground">
-                        {userProfile?.username?.[0]?.toUpperCase() ||
-                          currentUser.email?.[0]?.toUpperCase() ||
-                          "Z"}
-                      </AvatarFallback>
-                    </Avatar>
+                    <ProfileAvatar
+                      photoUrl={userProfile?.photoUrl || currentUser.photoURL || null}
+                      username={userProfile?.username || currentUser.email || "Z"}
+                      size={34}
+                      cosmeticos={meusCosmeticos}
+                    />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent className="w-56" align="end" forceMount>
