@@ -95,9 +95,8 @@ function cleanMembros(raw: unknown): StudioMember[] {
       ? (entry as StudioMember).uid!.trim().slice(0, 128)
       : undefined;
     if (!nome && !uid) continue;
-    const papel = typeof (entry as StudioMember).papel === "string"
-      ? (entry as StudioMember).papel.trim().slice(0, 40)
-      : undefined;
+    const papelRaw = (entry as StudioMember).papel;
+    const papel = typeof papelRaw === "string" ? papelRaw.trim().slice(0, 40) : undefined;
     membros.push({ ...(uid ? { uid } : {}), nome, ...(papel ? { papel } : {}) });
   }
   return membros;

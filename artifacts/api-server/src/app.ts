@@ -5,6 +5,7 @@ import type { IncomingMessage, ServerResponse } from "http";
 import path from "path";
 import { fileURLToPath } from "url";
 import router from "./routes";
+import { stripeWebhookHandler } from "./routes/loja";
 import obraPageRouter from "./routes/obra-page";
 import { logger } from "./lib/logger";
 
@@ -32,6 +33,10 @@ app.use(
   }),
 );
 app.use(cors());
+
+// A Stripe precisa do corpo bruto para validar a assinatura do webhook.
+app.post("/api/loja/stripe/webhook", express.raw({ type: "application/json" }), stripeWebhookHandler);
+
 app.use(express.json({ limit: "5mb" }));
 app.use(express.urlencoded({ extended: true, limit: "5mb" }));
 

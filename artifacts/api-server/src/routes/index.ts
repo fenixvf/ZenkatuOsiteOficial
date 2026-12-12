@@ -16,6 +16,7 @@ import imagenesRouter from "./imagenes";
 import avaliacoesRouter from "./avaliacoes";
 import convitesRouter from "./convites";
 import estudiosRouter from "./estudios";
+import lojaRouter from "./loja";
 
 const router: IRouter = Router();
 
@@ -36,5 +37,6 @@ router.use(pushRouter);
 router.use(zenkatuberRouter);
 router.use(convitesRouter);
 router.use(estudiosRouter);
+router.use(lojaRouter);
 
 export default router;

@@ -155,3 +155,72 @@
     @apply font-sans antialiased bg-background text-foreground;
   }
 }
+
+/* Animações das personalizações da Lojinha da Zenkatu */
+@keyframes zk-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes zk-pulse {
+  0%,
+  100% {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+}
+
+@keyframes zk-glow {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 3px currentColor) brightness(1);
+  }
+  50% {
+    filter: drop-shadow(0 0 12px currentColor) brightness(1.12);
+  }
+}
+
+@keyframes zk-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.zk-anim-pulsar {
+  animation: zk-pulse 2.8s ease-in-out infinite;
+}
+
+.zk-anim-girar {
+  animation: zk-spin 9s linear infinite;
+}
+
+.zk-anim-neon {
+  animation: zk-glow 2.4s ease-in-out infinite;
+}
+
+.zk-anim-flutuar {
+  animation: zk-float 4.5s ease-in-out infinite;
+}
+
+.zk-anim-brilho {
+  animation: zk-glow 3.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zk-anim-pulsar,
+  .zk-anim-girar,
+  .zk-anim-neon,
+  .zk-anim-flutuar,
+  .zk-anim-brilho {
+    animation: none;
+  }
+}

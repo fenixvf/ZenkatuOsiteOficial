@@ -27,6 +27,8 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { ProfileAvatar, ProfileBadge, estiloDoNome } from "@/components/profile-avatar";
+import { useCosmeticosPorUid } from "@/lib/loja";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   DropdownMenu,
@@ -170,6 +172,8 @@ interface ComentarioItemProps {
 }
 
 function ComentarioItem({ comentario, replies, currentUserId, isAdmin, onDelete, onReply, onEdit, canInteract }: ComentarioItemProps) {
+  const cosmeticosPorUid = useCosmeticosPorUid();
+  const cosmeticos = cosmeticosPorUid.get(comentario.userId) ?? null;
   const [showReplyBox, setShowReplyBox] = useState(false);
   const [replyText, setReplyText] = useState("");
   const [isEditing, setIsEditing] = useState(false);
@@ -193,13 +197,19 @@ function ComentarioItem({ comentario, replies, currentUserId, isAdmin, onDelete,
 
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex gap-3 group">
-      <Avatar className="h-9 w-9 border border-border flex-shrink-0 mt-0.5">
-        <AvatarImage src={comentario.userPhoto || ""} />
-        <AvatarFallback className="bg-secondary text-xs">{comentario.username[0].toUpperCase()}</AvatarFallback>
-      </Avatar>
+      <ProfileAvatar
+        photoUrl={comentario.userPhoto}
+        username={comentario.username}
+        size={36}
+        cosmeticos={cosmeticos}
+        className="mt-0.5"
+      />
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 mb-1">
-          <span className="font-semibold text-foreground text-sm">{comentario.username}</span>
+          <span className="font-semibold text-foreground text-sm" style={estiloDoNome(cosmeticos)}>
+            {comentario.username}
+          </span>
+          <ProfileBadge cosmeticos={cosmeticos} />
           {comentario.isZenkatuber && <VerifiedBadge verifiedAt={comentario.verifiedAt} />}
           <span className="text-xs text-muted-foreground">
             {format(new Date(comentario.createdAt), "dd 'de' MMM, yyyy", { locale: ptBR })}

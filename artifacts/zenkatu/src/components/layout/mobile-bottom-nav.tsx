@@ -1,4 +1,4 @@
-import { Compass, Home, Layers, LayoutDashboard, Tags, UserRound } from "lucide-react";
+import { Compass, Home, Layers, LayoutDashboard, ShoppingBag, Tags, UserRound } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth-context";
@@ -14,6 +14,12 @@ const baseDestinations: Destination[] = [
   { href: "/generos", label: "Gêneros", icon: Tags },
   { href: "/descobrir", label: "Descobrir", icon: Compass },
 ];
+
+const lojaDestination: Destination = {
+  href: "/loja",
+  label: "Lojinha",
+  icon: ShoppingBag,
+};
 
 const perfilDestination: Destination = {
   href: "/perfil",
@@ -42,6 +48,7 @@ export function MobileBottomNav() {
   const destinations = [
     ...baseDestinations,
     ...(areaDestination ? [areaDestination] : []),
+    lojaDestination,
     perfilDestination,
   ];
 

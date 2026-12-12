@@ -49,6 +49,9 @@ import {
   Film,
   UserRound,
   Building2,
+  Package,
+  Sparkles,
+  ShoppingBag,
 } from "lucide-react";
 import { VerifiedBadge } from "@/components/verified-badge";
 import { useToast } from "@/hooks/use-toast";
@@ -57,6 +60,16 @@ import { ptBR } from "date-fns/locale";
 import { usePushNotifications } from "@/hooks/use-push-notifications";
 import { groupProfileProjects } from "@/lib/profile-projects";
 import { StudioForm } from "@/components/studio-form";
+import { ProfileAvatar, ProfileBadge, estiloDoNome } from "@/components/profile-avatar";
+import {
+  RARIDADES,
+  TIPOS,
+  useCosmeticosPorUid,
+  useEquiparItem,
+  useMeusItens,
+  type CosmeticoPerfil,
+  type LojaItem,
+} from "@/lib/loja";
 
 // Somente links do Google Drive são aceitos no portfólio de voz.
 const DRIVE_HOSTS = [
@@ -76,6 +89,18 @@ function isDriveUrl(value: string) {
   } catch {
     return false;
   }
+}
+
+/** Monta a prévia de um item da loja como se ele estivesse equipado. */
+function cosmeticosDoItem(item: LojaItem): CosmeticoPerfil {
+  const visual = { nome: item.nome, config: item.config, imageUrl: item.imageUrl };
+  return {
+    uid: "",
+    insignia: item.tipo === "insignia" ? visual : null,
+    moldura: item.tipo === "moldura" ? visual : null,
+    cor: item.tipo === "cor" ? visual : null,
+    efeito: item.tipo === "efeito" ? visual : null,
+  };
 }
 
 export default function Perfil() {
@@ -102,13 +127,23 @@ export default function Perfil() {
   const [prefsSaving, setPrefsSaving] = useState(false);
 
   // Abas do perfil: edição, estúdio, notificações de cast e personagens feitos.
-  const [activeTab, setActiveTab] = useState<"perfil" | "estudio" | "notificacoes" | "personagens">(() => {
+  const [activeTab, setActiveTab] = useState<
+    "perfil" | "inventario" | "estudio" | "notificacoes" | "personagens"
+  >(() => {
     if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("aba") === "estudio") {
       return "estudio";
     }
     return "perfil";
   });
   const uid = currentUser?.uid ?? "";
+
+  const { data: meusItensRaw, isLoading: inventarioLoading } = useMeusItens(uid);
+  const meusItens = useMemo(
+    () => (Array.isArray(meusItensRaw) ? meusItensRaw : []),
+    [meusItensRaw],
+  );
+  const equipar = useEquiparItem();
+  const cosmeticosPorUid = useCosmeticosPorUid();
 
   const { data: convitesRaw, isLoading: convitesLoading, refetch: refetchConvites } =
     useListConvitesCast(uid, {
@@ -442,11 +477,12 @@ export default function Perfil() {
     "";
 
   const tabs: Array<{
-    key: "perfil" | "estudio" | "notificacoes" | "personagens";
+    key: "perfil" | "inventario" | "estudio" | "notificacoes" | "personagens";
     label: string;
     icon: typeof UserRound;
   }> = [
     { key: "perfil", label: "Meu perfil", icon: UserRound },
+    { key: "inventario", label: "Inventário", icon: Package },
     { key: "notificacoes", label: "Notificações", icon: Bell },
     ...(userProfile.isZenkatuber
       ? [{ key: "estudio" as const, label: "Estúdio", icon: Building2 }]
@@ -1010,6 +1046,120 @@ export default function Perfil() {
         </Card>
 
         </>
+        )}
+
+        {/* Inventário de personalizações */}
+        {activeTab === "inventario" && (
+          <Card
+            id="profile-tabpanel-inventario"
+            tabIndex={0}
+            className="min-w-0 border-border bg-card/60 shadow-lg shadow-background/20 backdrop-blur"
+          >
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Package className="h-5 w-5" /> Inventário
+              </CardTitle>
+              <CardDescription>
+                Aplique as personalizações que você comprou ou resgatou com código. Vale para o seu
+                perfil, para o Descobrir e para os comentários.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex flex-col items-center gap-2 rounded-xl border border-border bg-background/40 p-4 sm:flex-row sm:items-center">
+                <ProfileAvatar
+                  photoUrl={avatarSrc}
+                  username={userProfile.username}
+                  size={72}
+                  cosmeticos={cosmeticosPorUid.get(uid) ?? null}
+                />
+                <div className="min-w-0 text-center sm:text-left">
+                  <span className="flex items-center justify-center gap-1.5 sm:justify-start">
+                    <span
+                      className="font-display text-lg font-bold"
+                      style={estiloDoNome(cosmeticosPorUid.get(uid))}
+                    >
+                      {userProfile.username || "Seu nome"}
+                    </span>
+                    <ProfileBadge cosmeticos={cosmeticosPorUid.get(uid)} />
+                  </span>
+                  <p className="text-xs text-muted-foreground">Prévia de como você aparece no site.</p>
+                </div>
+                <Button asChild variant="outline" size="sm" className="gap-2 sm:ml-auto">
+                  <Link href="/loja">
+                    <ShoppingBag className="h-4 w-4" /> Ver a Lojinha
+                  </Link>
+                </Button>
+              </div>
+
+              {inventarioLoading ? (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {[0, 1, 2, 3].map((i) => (
+                    <Skeleton key={i} className="h-24 rounded-xl" />
+                  ))}
+                </div>
+              ) : meusItens.length === 0 ? (
+                <div className="rounded-lg border-2 border-dashed border-border bg-background/50 py-8 text-center text-muted-foreground">
+                  <Package className="mx-auto mb-2 h-8 w-8 opacity-40" />
+                  <p className="text-sm">Seu inventário está vazio.</p>
+                  <p className="mt-1 text-xs">Compre na Lojinha ou resgate um código no cabeçalho.</p>
+                </div>
+              ) : (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {meusItens.map(({ item, equipped }) => (
+                    <div
+                      key={item.id}
+                      className={`flex min-w-0 items-center gap-3 rounded-xl border p-3 ${
+                        equipped ? "border-amber-300/50 bg-amber-300/5" : "border-border bg-background/40"
+                      }`}
+                    >
+                      <ProfileAvatar
+                        photoUrl={avatarSrc}
+                        username={userProfile.username}
+                        size={52}
+                        cosmeticos={cosmeticosDoItem(item)}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-foreground">{item.nome}</p>
+                        <p className="text-[11px] text-muted-foreground">
+                          {TIPOS[item.tipo].label} · {RARIDADES[item.raridade].label}
+                        </p>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant={equipped ? "secondary" : "default"}
+                        disabled={equipar.isPending}
+                        aria-pressed={equipped}
+                        onClick={() =>
+                          equipar.mutate(
+                            { uid, itemId: item.id },
+                            {
+                              onError: (e) =>
+                                toast({
+                                  title: "Não foi possível aplicar",
+                                  description: e instanceof Error ? e.message : String(e),
+                                  variant: "destructive",
+                                }),
+                            },
+                          )
+                        }
+                        className="shrink-0 gap-1.5"
+                      >
+                        {equipped ? (
+                          <>
+                            <Check className="h-3.5 w-3.5" /> Em uso
+                          </>
+                        ) : (
+                          <>
+                            <Sparkles className="h-3.5 w-3.5" /> Usar
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
         )}
 
         {/* Notificações de cast */}

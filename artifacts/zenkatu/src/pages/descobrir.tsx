@@ -19,44 +19,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { VerifiedBadge } from "@/components/verified-badge";
 import { useAuth } from "@/lib/auth-context";
 import { useEstudios, findStudioByOwner, type Estudio } from "@/lib/studios";
+import { ProfileAvatar, ProfileBadge, estiloDoNome } from "@/components/profile-avatar";
+import { useCosmeticosPorUid, type CosmeticoPerfil } from "@/lib/loja";
 import { SOCIAL_PLATFORMS } from "@/lib/social-platforms";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
 const SECTION_LIMIT = 6;
-
-function AccountAvatar({
-  photoUrl,
-  username,
-  size = "h-24 w-24",
-  text = "text-3xl",
-}: {
-  photoUrl?: string | null;
-  username?: string | null;
-  size?: string;
-  text?: string;
-}) {
-  const [broken, setBroken] = useState(false);
-  const showImage = !!photoUrl && !broken;
-
-  return (
-    <div className={`${size} shrink-0 overflow-hidden rounded-full bg-secondary flex items-center justify-center`}>
-      {showImage ? (
-        <img
-          src={photoUrl as string}
-          alt={username || "Avatar"}
-          className="h-full w-full object-cover"
-          onError={() => setBroken(true)}
-          loading="lazy"
-        />
-      ) : (
-        <span className={`${text} font-bold text-muted-foreground`}>
-          {username?.[0]?.toUpperCase() || "Z"}
-        </span>
-      )}
-    </div>
-  );
-}
 
 function SectionHeader({
   icon: Icon,
@@ -118,7 +87,15 @@ function SectionHeader({
   );
 }
 
-function DubladorCard({ usuario, index }: { usuario: any; index: number }) {
+function DubladorCard({
+  usuario,
+  index,
+  cosmeticos,
+}: {
+  usuario: any;
+  index: number;
+  cosmeticos?: CosmeticoPerfil | null;
+}) {
   return (
     <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(index * 0.04, 0.4) }}>
       <Link
@@ -132,18 +109,31 @@ function DubladorCard({ usuario, index }: { usuario: any; index: number }) {
           className="pointer-events-none absolute inset-x-8 top-2 h-28 rounded-full bg-amber-400/10 blur-2xl transition-opacity group-hover:opacity-100 sm:opacity-60"
         />
         <div className="relative">
-          <div className="rounded-full bg-[conic-gradient(from_140deg,#fbbf24,#fb7185,#a855f7,#fbbf24)] p-[2px] shadow-[0_0_24px_-6px_rgba(251,191,36,0.55)]">
-            <div className="rounded-full border-[3px] border-background p-0.5">
-              <AccountAvatar photoUrl={usuario.photoUrl} username={usuario.username} />
+          {cosmeticos ? (
+            <ProfileAvatar
+              photoUrl={usuario.photoUrl}
+              username={usuario.username}
+              size={96}
+              cosmeticos={cosmeticos}
+            />
+          ) : (
+            <div className="rounded-full bg-[conic-gradient(from_140deg,#fbbf24,#fb7185,#a855f7,#fbbf24)] p-[2px] shadow-[0_0_24px_-6px_rgba(251,191,36,0.55)]">
+              <div className="rounded-full border-[3px] border-background p-0.5">
+                <ProfileAvatar photoUrl={usuario.photoUrl} username={usuario.username} size={88} />
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
         <div className="min-w-0 w-full">
           <div className="flex items-center justify-center gap-1.5">
-            <p className="min-w-0 truncate font-display text-lg font-bold text-foreground transition-colors group-hover:text-amber-200">
+            <p
+              className="min-w-0 truncate font-display text-lg font-bold text-foreground transition-colors group-hover:text-amber-200"
+              style={estiloDoNome(cosmeticos)}
+            >
               {usuario.username || "Sem nome"}
             </p>
+            <ProfileBadge cosmeticos={cosmeticos} />
             <VerifiedBadge verifiedAt={usuario.verifiedAt} size="sm" />
           </div>
         </div>
@@ -210,6 +200,7 @@ export default function Descobrir() {
   const { data: estudiosRaw, isLoading: estudiosLoading, isError: estudiosError, refetch: refetchEstudios } =
     useEstudios();
   const { isZenkatuber, userProfile, currentUser } = useAuth();
+  const cosmeticosPorUid = useCosmeticosPorUid();
   const [query, setQuery] = useState("");
   const [expandidos, setExpandidos] = useState<Record<string, boolean>>({});
 
@@ -321,7 +312,12 @@ export default function Descobrir() {
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
             {visible(zenkatubers, "zenkatubers").map((usuario, index) => (
-              <DubladorCard key={usuario.uid} usuario={usuario} index={index} />
+              <DubladorCard
+                key={usuario.uid}
+                usuario={usuario}
+                index={index}
+                cosmeticos={cosmeticosPorUid.get(usuario.uid)}
+              />
             ))}
           </div>
         )}
@@ -425,10 +421,18 @@ export default function Descobrir() {
                 href={`/perfil/${usuario.uid}`}
                 className="group flex min-h-16 items-center gap-3 rounded-xl border border-border bg-card/60 p-3 transition-all hover:border-sky-300/40 hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <AccountAvatar photoUrl={usuario.photoUrl} username={usuario.username} size="h-11 w-11" text="text-lg" />
+                <ProfileAvatar
+                  photoUrl={usuario.photoUrl}
+                  username={usuario.username}
+                  size={44}
+                  cosmeticos={cosmeticosPorUid.get(usuario.uid)}
+                />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-foreground group-hover:text-sky-200">
-                    {usuario.username || "Sem nome"}
+                  <p className="flex items-center gap-1.5 truncate text-sm font-semibold text-foreground group-hover:text-sky-200">
+                    <span className="truncate" style={estiloDoNome(cosmeticosPorUid.get(usuario.uid))}>
+                      {usuario.username || "Sem nome"}
+                    </span>
+                    <ProfileBadge cosmeticos={cosmeticosPorUid.get(usuario.uid)} />
                   </p>
                   <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
                     <CalendarDays className="h-3 w-3" />

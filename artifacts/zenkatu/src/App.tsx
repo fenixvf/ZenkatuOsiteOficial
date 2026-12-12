@@ -14,6 +14,9 @@ import Login from "@/pages/login";
 import Perfil from "@/pages/perfil";
 import PerfilPublico from "@/pages/perfil-publico";
 import Descobrir from "@/pages/descobrir";
+import Loja from "@/pages/loja";
+import LojaCheckout from "@/pages/loja-checkout";
+import AdminLoja from "@/pages/admin-loja";
 import EstudioDetail from "@/pages/estudio-detail";
 import ObraDetail from "@/pages/obra-detail";
 import Generos from "@/pages/generos";
@@ -94,6 +97,8 @@ function Router() {
         <Route path="/perfil" component={Perfil} />
         <Route path="/perfil/:uid" component={PerfilPublico} />
         <Route path="/descobrir" component={Descobrir} />
+        <Route path="/loja" component={Loja} />
+        <Route path="/loja/checkout" component={LojaCheckout} />
         <Route path="/estudio/:slug" component={EstudioDetail} />
         <Route path="/obra/:slug" component={ObraDetail} />
         <Route path="/generos" component={Generos} />
@@ -119,6 +124,9 @@ function Router() {
         </Route>
         <Route path="/admin/config">
           <AdminRoute component={AdminConfig} />
+        </Route>
+        <Route path="/admin/loja">
+          <AdminRoute component={AdminLoja} />
         </Route>
         <Route path="/admin/notificacoes">
           <AdminRoute component={AdminNotificacoes} />

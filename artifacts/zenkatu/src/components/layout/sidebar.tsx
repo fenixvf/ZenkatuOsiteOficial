@@ -15,6 +15,7 @@ import {
   BadgeCheck,
   Bell,
   Users,
+  ShoppingBag,
 } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
@@ -206,6 +207,7 @@ function AdminSection() {
                 { href: "/admin/obras", label: "Obras", icon: Layers },
                 { href: "/admin/generos", label: "Gêneros", icon: Tags },
                 { href: "/admin/zenkatubers", label: "Zenkatubers", icon: BadgeCheck },
+                { href: "/admin/loja", label: "Loja", icon: ShoppingBag },
                 { href: "/admin/notificacoes", label: "Notificações", icon: Bell },
                 { href: "/admin/config", label: "Configurações", icon: Settings },
                 { href: "/meus-projetos", label: "Meus Projetos", icon: Layers },
@@ -245,6 +247,7 @@ export function Sidebar() {
 
       <NavLink href="/" icon={Home} label="Início" />
       <NavLink href="/descobrir" icon={Users} label="Descobrir" />
+      <NavLink href="/loja" icon={ShoppingBag} label="Lojinha" />
       <NavLink href="/ranking" icon={TrendingUp} label="Ranking" />
       <NavLink href="/versao-app" icon={Smartphone} label="Versão app" />
       <GeneroSection />

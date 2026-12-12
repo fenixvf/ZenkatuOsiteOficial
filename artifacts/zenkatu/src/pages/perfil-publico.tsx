@@ -28,39 +28,15 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { groupProfileProjects } from "@/lib/profile-projects";
 import { useEstudios, findStudioByOwner } from "@/lib/studios";
-
-function PublicAvatar({
-  photoUrl,
-  username,
-}: {
-  photoUrl?: string | null;
-  username?: string | null;
-}) {
-  const [broken, setBroken] = useState(false);
-  const showImage = !!photoUrl && !broken;
-
-  return (
-    <div className="h-28 w-28 shrink-0 rounded-full overflow-hidden border-4 border-background bg-secondary shadow-2xl flex items-center justify-center">
-      {showImage ? (
-        <img
-          src={photoUrl as string}
-          alt={username || "Avatar"}
-          className="w-full h-full object-cover"
-          onError={() => setBroken(true)}
-        />
-      ) : (
-        <span className="text-4xl font-bold text-muted-foreground">
-          {username?.[0]?.toUpperCase() || "Z"}
-        </span>
-      )}
-    </div>
-  );
-}
+import { useCosmeticosPorUid } from "@/lib/loja";
+import { ProfileAvatar, ProfileBadge, estiloDoNome } from "@/components/profile-avatar";
 
 export default function PerfilPublico() {
   const [, params] = useRoute("/perfil/:uid");
   const uid = params?.uid ?? "";
   const { currentUser } = useAuth();
+  const cosmeticosPorUid = useCosmeticosPorUid();
+  const cosmeticos = cosmeticosPorUid.get(uid) ?? null;
 
   const { data: usuariosRaw, isLoading, isError, refetch } = useListUsuarios();
 
@@ -198,12 +174,21 @@ export default function PerfilPublico() {
 
         {/* Cabeçalho do perfil */}
         <div className="relative -mt-16 flex flex-col items-center px-5 pb-7 text-center sm:-mt-[4.5rem] sm:px-8">
-          <PublicAvatar photoUrl={usuario.photoUrl} username={usuario.username} />
+          <ProfileAvatar
+            photoUrl={usuario.photoUrl}
+            username={usuario.username}
+            size={112}
+            cosmeticos={cosmeticos}
+          />
 
           <div className="mt-3 flex min-w-0 items-center gap-2">
-            <h1 className="truncate font-display text-2xl font-bold text-foreground sm:text-3xl">
+            <h1
+              className="truncate font-display text-2xl font-bold text-foreground sm:text-3xl"
+              style={estiloDoNome(cosmeticos)}
+            >
               {usuario.username || "Sem nome de usuário"}
             </h1>
+            <ProfileBadge cosmeticos={cosmeticos} />
             {usuario.isZenkatuber && (
               <VerifiedBadge verifiedAt={usuario.verifiedAt} size="lg" />
             )}

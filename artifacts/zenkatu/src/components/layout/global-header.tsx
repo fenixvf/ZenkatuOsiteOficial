@@ -13,6 +13,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Search, X, TrendingUp, Clock, Bell, BellOff, Loader2 } from "lucide-react";
 import { NotificationBell } from "@/components/notification-bell";
+import { CodigoResgate } from "@/components/codigo-resgate";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { usePushNotificationsContext } from "@/lib/push-notifications-context";
 import { useToast } from "@/hooks/use-toast";
@@ -340,6 +341,8 @@ export function GlobalHeader() {
             >
               <Search className="w-5 h-5" />
             </button>
+
+            {currentUser && <CodigoResgate />}
 
             {currentUser && (
               <NotificationBell />

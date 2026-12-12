@@ -15,3 +15,4 @@ export * from "./notificacoesHistorico";
 export * from "./zenkatuberRequests";
 export * from "./castConvites";
 export * from "./estudios";
+export * from "./loja";

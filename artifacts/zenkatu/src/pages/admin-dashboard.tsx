@@ -15,6 +15,7 @@ import {
   Settings,
   Tags,
   ChevronRight,
+  ShoppingBag,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -53,6 +54,12 @@ export default function AdminDashboard() {
       description: "Aprovar, editar contatos e revogar criadores.",
       href: "/admin/zenkatubers",
       icon: BadgeCheck,
+    },
+    {
+      title: "Loja",
+      description: "Configurar itens, preços, descontos e personalizações.",
+      href: "/admin/loja",
+      icon: ShoppingBag,
     },
     {
       title: "Notificações",
