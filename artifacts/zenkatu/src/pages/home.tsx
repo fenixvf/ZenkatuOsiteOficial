@@ -674,7 +674,7 @@ function Top10() {
           >
             <Link href={`/obra/${obra.slug}`}>
               <div className="group flex items-center gap-3 bg-card/60 hover:bg-card border border-white/8 hover:border-primary/40 p-3 rounded-sm transition-colors relative overflow-hidden">
-                <span className="font-display text-6xl md:text-7xl font-black text-white/[.11] italic -ml-2 select-none z-0 absolute right-2 bottom-[-15px]">
+                <span className="font-display text-6xl md:text-7xl font-black text-primary/25 italic -ml-2 select-none z-0 absolute right-2 bottom-[-15px]">
                   {(index + 1).toString().padStart(2, "0")}
                 </span>
                 <span className="font-display text-3xl font-black text-primary italic w-12 text-center z-10">
