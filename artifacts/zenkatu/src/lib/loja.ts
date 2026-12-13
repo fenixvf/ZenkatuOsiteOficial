@@ -6,12 +6,28 @@ export type LojaRaridade = "comum" | "raro" | "epico" | "lendario";
 export type LojaAnimacao = "nenhuma" | "neon" | "brilho" | "pulsar" | "girar" | "flutuar";
 export type LojaFrameLayer = "frente" | "volta";
 
+export type LojaItemExtra = {
+  tipo: LojaItemTipo;
+  colors?: string[];
+  icon?: string;
+  frameUrl?: string | null;
+  frameLayer?: LojaFrameLayer;
+  animation?: LojaAnimacao;
+  frameScale?: number;
+  frameX?: number;
+  frameY?: number;
+};
+
 export type LojaItemConfig = {
   colors?: string[];
   icon?: string;
   frameUrl?: string | null;
   frameLayer?: LojaFrameLayer;
   animation?: LojaAnimacao;
+  frameScale?: number;
+  frameX?: number;
+  frameY?: number;
+  extras?: LojaItemExtra[];
 };
 
 export type LojaCategoria = {

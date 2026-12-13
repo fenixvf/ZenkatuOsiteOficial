@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import {
   ArrowLeft,
@@ -10,11 +10,14 @@ import {
   Loader2,
   Palette,
   Plus,
+  RotateCcw,
   Save,
+  Search,
   Settings,
   Sparkles,
   Trash2,
   Upload,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,11 +40,19 @@ import {
   type LojaAnimacao,
   type LojaFrameLayer,
   type LojaItemConfig,
+  type LojaItemExtra,
   type LojaItemTipo,
   type LojaRaridade,
 } from "@/lib/loja";
 
 type Aba = "config" | "itens" | "codigos" | "categorias" | "colecoes";
+
+type ExtraRascunho = {
+  tipo: LojaItemTipo;
+  colors: string[];
+  icon: string;
+  animation: LojaAnimacao;
+};
 
 type Rascunho = {
   id?: number;
@@ -60,7 +71,20 @@ type Rascunho = {
   frameUrl: string;
   frameLayer: LojaFrameLayer;
   animation: LojaAnimacao;
+  frameScale: number;
+  frameX: number;
+  frameY: number;
+  extras: ExtraRascunho[];
 };
+
+function extraParaRascunho(extra: LojaItemExtra): ExtraRascunho {
+  return {
+    tipo: extra.tipo,
+    colors: extra.colors?.length ? extra.colors : ["#f5b93b", "#a855f7"],
+    icon: extra.icon ?? "",
+    animation: extra.animation ?? "nenhuma",
+  };
+}
 
 function itemParaRascunho(item?: AdminLojaItem): Rascunho {
   const config = (item?.config ?? {}) as LojaItemConfig;
@@ -81,7 +105,80 @@ function itemParaRascunho(item?: AdminLojaItem): Rascunho {
     frameUrl: config.frameUrl ?? "",
     frameLayer: config.frameLayer ?? "frente",
     animation: config.animation ?? "nenhuma",
+    frameScale: config.frameScale ?? 100,
+    frameX: config.frameX ?? 0,
+    frameY: config.frameY ?? 0,
+    extras: (config.extras ?? []).map(extraParaRascunho),
   };
+}
+
+/** Aparência que o item entrega: o tipo principal mais as combinações. */
+function cosmeticosDoItem(item: AdminLojaItem): CosmeticoPerfil {
+  const base: CosmeticoPerfil = { uid: `admin-${item.id}`, insignia: null, moldura: null, cor: null, efeito: null };
+  const aplicar = (tipo: LojaItemTipo, config: LojaItemConfig) => {
+    if (tipo === "moldura") base.moldura = { nome: item.nome, config };
+    if (tipo === "insignia") base.insignia = { nome: item.nome, config };
+    if (tipo === "cor") base.cor = { nome: item.nome, config };
+    if (tipo === "efeito") base.efeito = { nome: item.nome, config };
+  };
+  aplicar(item.tipo as LojaItemTipo, item.config);
+  for (const extra of item.config.extras ?? []) aplicar(extra.tipo, extra);
+  return base;
+}
+
+function ChipFiltro({
+  ativo,
+  onClick,
+  children,
+}: {
+  ativo: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={ativo}
+      className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+        ativo
+          ? "border-amber-300/60 bg-amber-300/15 text-amber-200"
+          : "border-border text-muted-foreground hover:bg-secondary/60"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function ControleAjuste({
+  label,
+  min,
+  max,
+  value,
+  onChange,
+}: {
+  label: string;
+  min: number;
+  max: number;
+  value: number;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <div className="grid grid-cols-[74px_1fr_44px] items-center gap-2">
+      <span className="text-[11px] font-medium text-muted-foreground">{label}</span>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        value={value}
+        onChange={(event) => onChange(Number(event.target.value))}
+        aria-label={label}
+        className="h-1.5 w-full accent-amber-400"
+      />
+      <span className="text-right font-mono text-[11px] text-foreground">{value}</span>
+    </div>
+  );
 }
 
 const ABAS: Array<{ key: Aba; label: string; icon: typeof Layers }> = [
@@ -102,6 +199,12 @@ export default function AdminLoja() {
   const [aba, setAba] = useState<Aba>("config");
   const [rascunho, setRascunho] = useState<Rascunho>(itemParaRascunho());
   const [formAberto, setFormAberto] = useState(false);
+  const formRef = useRef<HTMLDivElement>(null);
+
+  const [busca, setBusca] = useState("");
+  const [filtroTipo, setFiltroTipo] = useState<"todos" | LojaItemTipo>("todos");
+  const [filtroRaridade, setFiltroRaridade] = useState<"todas" | LojaRaridade>("todas");
+  const [filtroStatus, setFiltroStatus] = useState<"todos" | "visiveis" | "ocultos">("todos");
 
   const [config, setConfig] = useState<Record<string, string>>({});
   const [novaCategoria, setNovaCategoria] = useState("");
@@ -118,6 +221,63 @@ export default function AdminLoja() {
   const categorias = data?.categorias ?? [];
   const colecoes = data?.colecoes ?? [];
 
+  const itensFiltrados = useMemo(() => {
+    const termo = busca.trim().toLowerCase();
+    const categoriaPorId = new Map(categorias.map((item) => [item.id, item.nome]));
+    const colecaoPorId = new Map(colecoes.map((item) => [item.id, item.nome]));
+    return (data?.itens ?? []).filter((item) => {
+      if (filtroTipo !== "todos" && item.tipo !== filtroTipo) return false;
+      if (filtroRaridade !== "todas" && item.raridade !== filtroRaridade) return false;
+      if (filtroStatus === "visiveis" && !item.ativo) return false;
+      if (filtroStatus === "ocultos" && item.ativo) return false;
+      if (!termo) return true;
+      const alvo = [
+        item.nome,
+        item.descricao,
+        TIPOS[item.tipo].label,
+        RARIDADES[item.raridade].label,
+        item.categoriaId ? categoriaPorId.get(item.categoriaId) ?? "" : "",
+        item.colecaoId ? colecaoPorId.get(item.colecaoId) ?? "" : "",
+      ]
+        .join(" ")
+        .toLowerCase();
+      return alvo.includes(termo);
+    });
+  }, [data?.itens, busca, filtroTipo, filtroRaridade, filtroStatus, categorias, colecoes]);
+
+  const filtrosAtivos = busca || filtroTipo !== "todos" || filtroRaridade !== "todas" || filtroStatus !== "todos";
+
+  const limparFiltros = () => {
+    setBusca("");
+    setFiltroTipo("todos");
+    setFiltroRaridade("todas");
+    setFiltroStatus("todos");
+  };
+
+  const abrirFormulario = (item?: AdminLojaItem) => {
+    setRascunho(itemParaRascunho(item));
+    setFormAberto(true);
+    requestAnimationFrame(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  };
+
+  const alternarExtra = (tipo: LojaItemTipo) => {
+    const existe = rascunho.extras.some((extra) => extra.tipo === tipo);
+    setRascunho({
+      ...rascunho,
+      extras: existe
+        ? rascunho.extras.filter((extra) => extra.tipo !== tipo)
+        : [
+            ...rascunho.extras,
+            {
+              tipo,
+              colors: [...rascunho.colors],
+              icon: tipo === "insignia" ? rascunho.icon : "",
+              animation: rascunho.animation,
+            },
+          ],
+    });
+  };
+
   const totalReceita = useMemo(
     () => (data?.itens ?? []).reduce((soma, item) => soma + (item.receita ?? 0), 0),
     [data?.itens],
@@ -127,36 +287,30 @@ export default function AdminLoja() {
     [data?.itens],
   );
 
-  const cosmeticoPreview: CosmeticoPerfil = {
-    uid: adminUid,
-    moldura:
-      rascunho.tipo === "moldura"
-        ? {
-            nome: rascunho.nome || "Sua moldura",
-            config: {
-              colors: rascunho.colors,
-              frameUrl: rascunho.frameUrl || null,
-              frameLayer: rascunho.frameLayer,
-              animation: rascunho.animation,
-            },
-          }
-        : null,
-    insignia:
-      rascunho.tipo === "insignia"
-        ? {
-            nome: rascunho.nome || "Sua insígnia",
-            config: { colors: rascunho.colors, icon: rascunho.icon, animation: rascunho.animation },
-          }
-        : null,
-    cor: rascunho.tipo === "cor" ? { nome: rascunho.nome, config: { colors: rascunho.colors } } : null,
-    efeito:
-      rascunho.tipo === "efeito"
-        ? {
-            nome: rascunho.nome || "Seu efeito",
-            config: { colors: rascunho.colors, animation: rascunho.animation },
-          }
-        : null,
-  };
+  const cosmeticoPreview = useMemo<CosmeticoPerfil>(() => {
+    const preview: CosmeticoPerfil = { uid: adminUid, insignia: null, moldura: null, cor: null, efeito: null };
+    const nome = rascunho.nome || "Seu item";
+    const aplicar = (tipo: LojaItemTipo, config: LojaItemConfig) => {
+      if (tipo === "moldura") preview.moldura = { nome, config };
+      if (tipo === "insignia") preview.insignia = { nome, config };
+      if (tipo === "cor") preview.cor = { nome, config };
+      if (tipo === "efeito") preview.efeito = { nome, config };
+    };
+    aplicar(rascunho.tipo, {
+      colors: rascunho.colors,
+      icon: rascunho.icon,
+      frameUrl: rascunho.frameUrl || null,
+      frameLayer: rascunho.frameLayer,
+      animation: rascunho.animation,
+      frameScale: rascunho.frameScale,
+      frameX: rascunho.frameX,
+      frameY: rascunho.frameY,
+    });
+    for (const extra of rascunho.extras) {
+      aplicar(extra.tipo, { colors: extra.colors, icon: extra.icon, animation: extra.animation });
+    }
+    return preview;
+  }, [adminUid, rascunho]);
 
   const salvarConfig = async () => {
     try {
@@ -190,6 +344,15 @@ export default function AdminLoja() {
         frameUrl: rascunho.frameUrl || null,
         frameLayer: rascunho.frameLayer,
         animation: rascunho.animation,
+        frameScale: rascunho.frameScale,
+        frameX: rascunho.frameX,
+        frameY: rascunho.frameY,
+        extras: rascunho.extras.map((extra) => ({
+          tipo: extra.tipo,
+          colors: extra.colors.filter(Boolean),
+          icon: extra.icon,
+          animation: extra.animation,
+        })),
       },
     };
     try {
@@ -322,7 +485,7 @@ export default function AdminLoja() {
         ))}
       </div>
 
-      <div className="mb-6 flex gap-1 overflow-x-auto rounded-xl border border-border bg-card/50 p-1">
+      <div className="sticky top-2 z-30 mb-6 flex gap-1 overflow-x-auto rounded-xl border border-border bg-card/95 p-1 shadow-lg shadow-background/40 backdrop-blur">
         {ABAS.map((item) => (
           <button
             key={item.key}
@@ -434,28 +597,89 @@ export default function AdminLoja() {
 
       {aba === "itens" && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-muted-foreground">
-              {data?.itens.length ?? 0} {(data?.itens.length ?? 0) === 1 ? "item" : "itens"} cadastrados
+              {itensFiltrados.length} de {data?.itens.length ?? 0}{" "}
+              {(data?.itens.length ?? 0) === 1 ? "item" : "itens"}
             </p>
             <div className="flex gap-2">
               <Button variant="ghost" size="sm" onClick={() => refetch()}>
                 Atualizar
               </Button>
-              <Button
-                onClick={() => {
-                  setRascunho(itemParaRascunho());
-                  setFormAberto(true);
-                }}
-                className="gap-1.5"
-              >
+              <Button onClick={() => abrirFormulario()} className="gap-1.5">
                 <Plus className="h-4 w-4" /> Novo item
               </Button>
             </div>
           </div>
 
+          <div className="space-y-2 rounded-xl border border-border bg-card/60 p-3">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={busca}
+                onChange={(event) => setBusca(event.target.value)}
+                placeholder="Pesquisar por nome, descrição, categoria ou coleção"
+                aria-label="Pesquisar item da loja"
+                className="pl-9 pr-9"
+              />
+              {busca && (
+                <button
+                  type="button"
+                  onClick={() => setBusca("")}
+                  aria-label="Limpar pesquisa"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted-foreground hover:bg-secondary hover:text-foreground"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <ChipFiltro ativo={filtroTipo === "todos"} onClick={() => setFiltroTipo("todos")}>
+                Todos os tipos
+              </ChipFiltro>
+              {(Object.keys(TIPOS) as LojaItemTipo[]).map((tipo) => (
+                <ChipFiltro key={tipo} ativo={filtroTipo === tipo} onClick={() => setFiltroTipo(tipo)}>
+                  {TIPOS[tipo].plural}
+                </ChipFiltro>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <ChipFiltro ativo={filtroRaridade === "todas"} onClick={() => setFiltroRaridade("todas")}>
+                Todas as raridades
+              </ChipFiltro>
+              {(Object.keys(RARIDADES) as LojaRaridade[]).map((raridade) => (
+                <ChipFiltro
+                  key={raridade}
+                  ativo={filtroRaridade === raridade}
+                  onClick={() => setFiltroRaridade(raridade)}
+                >
+                  {RARIDADES[raridade].label}
+                </ChipFiltro>
+              ))}
+              <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
+              <ChipFiltro ativo={filtroStatus === "todos"} onClick={() => setFiltroStatus("todos")}>
+                Todos
+              </ChipFiltro>
+              <ChipFiltro ativo={filtroStatus === "visiveis"} onClick={() => setFiltroStatus("visiveis")}>
+                Na loja
+              </ChipFiltro>
+              <ChipFiltro ativo={filtroStatus === "ocultos"} onClick={() => setFiltroStatus("ocultos")}>
+                Ocultos
+              </ChipFiltro>
+              {filtrosAtivos && (
+                <button
+                  type="button"
+                  onClick={limparFiltros}
+                  className="ml-auto inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold text-muted-foreground hover:text-foreground"
+                >
+                  <X className="h-3 w-3" /> Limpar filtros
+                </button>
+              )}
+            </div>
+          </div>
+
           {formAberto && (
-            <div className="space-y-4 rounded-2xl border border-amber-300/30 bg-card/80 p-5">
+            <div ref={formRef} className="space-y-4 rounded-2xl border border-amber-300/30 bg-card/80 p-5">
               <div className="flex items-center justify-between">
                 <h2 className="font-display text-lg font-bold text-foreground">
                   {rascunho.id ? "Editar item" : "Novo item"}
@@ -671,6 +895,144 @@ export default function AdminLoja() {
                         </button>
                       ))}
                     </div>
+
+                    <div className="space-y-2 rounded-lg border border-border bg-background/40 p-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-xs font-semibold text-foreground">Ajustar o PNG na foto</p>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setRascunho({ ...rascunho, frameScale: 100, frameX: 0, frameY: 0 })}
+                          className="h-7 gap-1 px-2 text-[11px]"
+                        >
+                          <RotateCcw className="h-3 w-3" /> Centralizar
+                        </Button>
+                      </div>
+                      <ControleAjuste
+                        label="Tamanho"
+                        min={30}
+                        max={200}
+                        value={rascunho.frameScale}
+                        onChange={(value) => setRascunho({ ...rascunho, frameScale: value })}
+                      />
+                      <ControleAjuste
+                        label="Horizontal"
+                        min={-80}
+                        max={80}
+                        value={rascunho.frameX}
+                        onChange={(value) => setRascunho({ ...rascunho, frameX: value })}
+                      />
+                      <ControleAjuste
+                        label="Vertical"
+                        min={-80}
+                        max={80}
+                        value={rascunho.frameY}
+                        onChange={(value) => setRascunho({ ...rascunho, frameY: value })}
+                      />
+                      <p className="text-[11px] text-muted-foreground">
+                        A prévia ao lado mostra o resultado na foto do perfil.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2 rounded-lg border border-violet-300/30 bg-violet-500/5 p-3 sm:col-span-2">
+                    <div className="flex items-center gap-1.5">
+                      <Sparkles className="h-3.5 w-3.5 text-violet-300" />
+                      <p className="text-xs font-semibold text-foreground">Combinações do item</p>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground">
+                      Entregue outras personalizações junto com este item. Ex.: uma moldura que também dá insígnia
+                      e cor de nome.
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(Object.keys(TIPOS) as LojaItemTipo[])
+                        .filter((tipo) => tipo !== rascunho.tipo)
+                        .map((tipo) => {
+                          const ativo = rascunho.extras.some((extra) => extra.tipo === tipo);
+                          return (
+                            <ChipFiltro key={tipo} ativo={ativo} onClick={() => alternarExtra(tipo)}>
+                              {ativo ? `✓ ${TIPOS[tipo].label}` : `+ ${TIPOS[tipo].label}`}
+                            </ChipFiltro>
+                          );
+                        })}
+                    </div>
+                    {rascunho.extras.map((extra) => (
+                      <div
+                        key={extra.tipo}
+                        className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-background/50 p-2.5"
+                      >
+                        <span className="rounded-full bg-violet-400/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-violet-200">
+                          {TIPOS[extra.tipo].label}
+                        </span>
+                        {extra.tipo === "insignia" && (
+                          <Input
+                            value={extra.icon}
+                            onChange={(event) =>
+                              setRascunho({
+                                ...rascunho,
+                                extras: rascunho.extras.map((entrada) =>
+                                  entrada.tipo === extra.tipo ? { ...entrada, icon: event.target.value } : entrada,
+                                ),
+                              })
+                            }
+                            placeholder="Emoji"
+                            aria-label="Ícone da insígnia combinada"
+                            className="h-8 w-24"
+                          />
+                        )}
+                        {[0, 1].map((indice) => (
+                          <input
+                            key={indice}
+                            type="color"
+                            aria-label={`Cor ${indice + 1} da combinação ${TIPOS[extra.tipo].label}`}
+                            value={extra.colors[indice] ?? "#f5b93b"}
+                            onChange={(event) => {
+                              const colors = [...extra.colors];
+                              colors[indice] = event.target.value;
+                              setRascunho({
+                                ...rascunho,
+                                extras: rascunho.extras.map((entrada) =>
+                                  entrada.tipo === extra.tipo ? { ...entrada, colors } : entrada,
+                                ),
+                              });
+                            }}
+                            className="h-8 w-9 rounded border border-border bg-background"
+                          />
+                        ))}
+                        <select
+                          value={extra.animation}
+                          aria-label={`Animação da combinação ${TIPOS[extra.tipo].label}`}
+                          onChange={(event) =>
+                            setRascunho({
+                              ...rascunho,
+                              extras: rascunho.extras.map((entrada) =>
+                                entrada.tipo === extra.tipo
+                                  ? { ...entrada, animation: event.target.value as LojaAnimacao }
+                                  : entrada,
+                              ),
+                            })
+                          }
+                          className="h-8 rounded-md border border-input bg-background px-2 text-xs"
+                        >
+                          {Object.entries(ANIMACOES).map(([key, value]) => (
+                            <option key={key} value={key}>
+                              {value}
+                            </option>
+                          ))}
+                        </select>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Remover ${TIPOS[extra.tipo].label} da combinação`}
+                          onClick={() => alternarExtra(extra.tipo)}
+                          className="ml-auto h-8 w-8 text-muted-foreground hover:text-destructive"
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    ))}
                   </div>
                 </div>
 
@@ -718,20 +1080,9 @@ export default function AdminLoja() {
           )}
 
           <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card/60">
-            {(data?.itens ?? []).map((item) => (
+            {itensFiltrados.map((item) => (
               <div key={item.id} className="flex items-center gap-3 p-3">
-                <ProfileAvatar
-                  photoUrl={null}
-                  username={item.nome}
-                  size={44}
-                  cosmeticos={{
-                    uid: `admin-${item.id}`,
-                    insignia: item.tipo === "insignia" ? { nome: item.nome, config: item.config } : null,
-                    moldura: item.tipo === "moldura" ? { nome: item.nome, config: item.config } : null,
-                    cor: item.tipo === "cor" ? { nome: item.nome, config: item.config } : null,
-                    efeito: item.tipo === "efeito" ? { nome: item.nome, config: item.config } : null,
-                  }}
-                />
+                <ProfileAvatar photoUrl={null} username={item.nome} size={44} cosmeticos={cosmeticosDoItem(item)} />
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-2 truncate text-sm font-semibold text-foreground">
                     {item.nome}
@@ -740,21 +1091,18 @@ export default function AdminLoja() {
                         oculto
                       </span>
                     )}
+                    {(item.config.extras?.length ?? 0) > 0 && (
+                      <span className="shrink-0 rounded-full border border-violet-300/40 bg-violet-500/10 px-1.5 text-[10px] text-violet-200">
+                        combo +{item.config.extras?.length}
+                      </span>
+                    )}
                   </p>
                   <p className="text-[11px] text-muted-foreground">
                     {TIPOS[item.tipo].label} · {RARIDADES[item.raridade].label} · {formatarPreco(item.precoFinal)}
                     {item.desconto > 0 ? ` (-${item.desconto}%)` : ""} · {item.vendas} vendas
                   </p>
                 </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setRascunho(itemParaRascunho(item));
-                    setFormAberto(true);
-                    window.scrollTo({ top: 0, behavior: "smooth" });
-                  }}
-                >
+                <Button variant="outline" size="sm" onClick={() => abrirFormulario(item)}>
                   Editar
                 </Button>
                 <Button
@@ -770,6 +1118,18 @@ export default function AdminLoja() {
             ))}
             {(data?.itens.length ?? 0) === 0 && (
               <p className="p-6 text-center text-sm text-muted-foreground">Nenhum item ainda. Crie o primeiro.</p>
+            )}
+            {(data?.itens.length ?? 0) > 0 && itensFiltrados.length === 0 && (
+              <div className="p-6 text-center text-sm text-muted-foreground">
+                <p>Nenhum item encontrado com esses filtros.</p>
+                <button
+                  type="button"
+                  onClick={limparFiltros}
+                  className="mt-2 text-xs font-semibold text-amber-300 hover:underline"
+                >
+                  Limpar filtros
+                </button>
+              </div>
             )}
           </div>
         </div>

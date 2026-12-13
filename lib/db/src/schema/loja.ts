@@ -21,6 +21,22 @@ export type LojaAnimacao =
   | "flutuar";
 
 /**
+ * Personalização extra que vem junto com o item principal.
+ * Serve para vender um item combinado (moldura + insígnia + cor).
+ */
+export type LojaItemExtra = {
+  tipo: LojaItemTipo;
+  colors?: string[];
+  icon?: string;
+  frameUrl?: string | null;
+  frameLayer?: LojaFrameLayer;
+  animation?: LojaAnimacao;
+  frameScale?: number;
+  frameX?: number;
+  frameY?: number;
+};
+
+/**
  * Aparência do item. O mesmo formato serve para insígnias, molduras,
  * cores de nome e efeitos, então o frontend só lê estes campos.
  */
@@ -35,6 +51,14 @@ export type LojaItemConfig = {
   frameLayer?: LojaFrameLayer;
   /** Animação aplicada na moldura/insígnia. */
   animation?: LojaAnimacao;
+  /** Tamanho do PNG da moldura em %. 100 = tamanho padrão. */
+  frameScale?: number;
+  /** Deslocamento horizontal do PNG em % do tamanho da moldura. */
+  frameX?: number;
+  /** Deslocamento vertical do PNG em % do tamanho da moldura. */
+  frameY?: number;
+  /** Outras personalizações entregues junto com o item. */
+  extras?: LojaItemExtra[];
 };
 
 export const lojaCategoriasTable = pgTable("loja_categorias", {

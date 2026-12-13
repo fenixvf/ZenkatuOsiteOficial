@@ -9,13 +9,24 @@ import {
 import { Link } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect, useRef } from "react";
-import { ChevronLeft, ChevronRight, Play, Info, Trash2, Star } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Play,
+  Info,
+  Trash2,
+  Star,
+  Building2,
+  Users,
+  ArrowRight,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/lib/auth-context";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchMaisAvaliadas } from "@/lib/avaliacoes";
+import { useEstudios } from "@/lib/studios";
 
 function HeroCarousel() {
   const { data: bannerObras, isLoading } = useListBannerObras();
@@ -156,6 +167,122 @@ function HeroCarousel() {
             className={`h-2 rounded-full transition-all ${idx === currentIndex ? "w-8 bg-primary" : "w-2 bg-foreground/30 hover:bg-foreground/50"}`}
           />
         ))}
+      </div>
+    </section>
+  );
+}
+
+/** Estúdios registrados, logo abaixo do banner da página inicial. */
+function EstudiosDaComunidade() {
+  const { data: estudios, isLoading } = useEstudios();
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  if (isLoading) {
+    return (
+      <div className="flex gap-3 overflow-x-hidden p-1">
+        {[1, 2, 3, 4].map((i) => (
+          <Skeleton key={i} className="h-[132px] w-[260px] shrink-0 rounded-2xl" />
+        ))}
+      </div>
+    );
+  }
+
+  const lista = Array.isArray(estudios) ? estudios : [];
+  if (lista.length === 0) return null;
+
+  const scroll = (dir: "left" | "right") => {
+    scrollRef.current?.scrollBy({ left: dir === "left" ? -400 : 400, behavior: "smooth" });
+  };
+
+  return (
+    <section aria-label="Estúdios da comunidade">
+      <div className="mb-4 flex items-end justify-between gap-4">
+        <div className="min-w-0">
+          <h3 className="font-display text-xl md:text-2xl font-bold tracking-wide border-l-2 border-violet-400 pl-4 text-foreground">
+            Estúdios da Comunidade
+          </h3>
+          <p className="mt-1 pl-4 text-xs text-muted-foreground">
+            Os estúdios que produzem na Zenkatu.
+          </p>
+        </div>
+        <Link
+          href="/descobrir"
+          className="hidden shrink-0 items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:border-violet-300/40 hover:text-foreground sm:inline-flex"
+        >
+          Ver todos <ArrowRight className="h-3.5 w-3.5" />
+        </Link>
+      </div>
+
+      <div className="relative">
+        <button
+          onClick={() => scroll("left")}
+          aria-label="Estúdios anteriores"
+          className="absolute left-0 top-1/2 z-10 hidden -translate-x-3 -translate-y-1/2 rounded-full border border-border bg-background/90 p-1.5 text-foreground shadow-lg transition-colors hover:bg-secondary sm:block"
+        >
+          <ChevronLeft className="h-4 w-4" />
+        </button>
+
+        <div
+          ref={scrollRef}
+          className="flex gap-3 overflow-x-auto px-4 pb-2 scroll-smooth"
+          style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+        >
+          {lista.map((estudio, idx) => (
+            <motion.div
+              key={estudio.id}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: idx * 0.05 }}
+              className="w-[260px] shrink-0"
+            >
+              <Link href={`/estudio/${estudio.slug}`}>
+                <div className="group relative h-full overflow-hidden rounded-2xl border border-white/10 bg-card p-4 transition-all duration-300 hover:-translate-y-1 hover:border-violet-300/50 hover:shadow-[0_18px_40px_rgba(0,0,0,.35)]">
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_0%,rgba(168,85,247,0.22),transparent_60%)] opacity-70 transition-opacity group-hover:opacity-100"
+                  />
+                  <div className="relative flex items-start gap-3">
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-violet-300/25 bg-violet-500/10">
+                      {estudio.iconUrl ? (
+                        <img
+                          src={estudio.iconUrl}
+                          alt={estudio.nome}
+                          className="h-full w-full object-cover"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <Building2 className="h-5 w-5 text-violet-300" />
+                      )}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-display text-sm font-bold text-foreground group-hover:text-violet-200 transition-colors">
+                        {estudio.nome}
+                      </p>
+                      <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                        {estudio.owner?.username ? `@${estudio.owner.username}` : "Estúdio Zenkatu"}
+                      </p>
+                    </div>
+                  </div>
+                  <p className="relative mt-2.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                    {estudio.descricao}
+                  </p>
+                  <p className="relative mt-3 inline-flex items-center gap-1.5 rounded-full border border-border bg-background/60 px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                    <Users className="h-3 w-3" />
+                    {estudio.membros.length} {estudio.membros.length === 1 ? "membro" : "membros"}
+                  </p>
+                </div>
+              </Link>
+            </motion.div>
+          ))}
+        </div>
+
+        <button
+          onClick={() => scroll("right")}
+          aria-label="Próximos estúdios"
+          className="absolute right-0 top-1/2 z-10 hidden translate-x-3 -translate-y-1/2 rounded-full border border-border bg-background/90 p-1.5 text-foreground shadow-lg transition-colors hover:bg-secondary sm:block"
+        >
+          <ChevronRight className="h-4 w-4" />
+        </button>
       </div>
     </section>
   );
@@ -661,6 +788,7 @@ export default function Home() {
     >
       <HeroCarousel />
       <div className="container max-w-screen-2xl px-4 md:px-8 py-10 md:py-14 space-y-14 md:space-y-16">
+        <EstudiosDaComunidade />
         <ContinuarAssistindo />
         <MaisBemAvaliadas />
         <ObrasRecentes />

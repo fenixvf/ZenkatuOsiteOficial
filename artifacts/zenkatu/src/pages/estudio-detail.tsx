@@ -9,12 +9,14 @@ import {
   Pencil,
   CalendarDays,
   Mic2,
+  Film,
+  Eye,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { VerifiedBadge } from "@/components/verified-badge";
 import { useAuth } from "@/lib/auth-context";
-import { useEstudio } from "@/lib/studios";
+import { useEstudio, useEstudioObras } from "@/lib/studios";
 import { SOCIAL_PLATFORMS } from "@/lib/social-platforms";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -47,6 +49,15 @@ export default function EstudioDetail() {
   const slug = params?.slug ?? "";
   const { data: estudio, isLoading, isError } = useEstudio(slug);
   const { currentUser, isZenkatuber } = useAuth();
+
+  const uids = estudio
+    ? [
+        estudio.ownerUid,
+        ...estudio.membros.map((membro) => membro.uid).filter((uid): uid is string => !!uid),
+      ]
+    : [];
+  const { data: obrasEstudio, isLoading: obrasCarregando } = useEstudioObras(uids);
+  const obras = Array.isArray(obrasEstudio) ? obrasEstudio : [];
 
   if (isLoading) {
     return (
@@ -164,6 +175,72 @@ export default function EstudioDetail() {
             </Button>
           )}
         </div>
+      </section>
+
+      <section className="mt-5 rounded-2xl border border-border bg-card p-5 shadow-lg shadow-background/20 sm:p-6">
+        <div className="mb-4 flex items-center gap-3">
+          <span className="rounded-lg bg-sky-400/15 p-2 text-sky-300">
+            <Film className="h-4 w-4" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="font-display text-xl font-bold text-foreground">Obras do estúdio</h2>
+            <p className="text-xs text-muted-foreground">
+              Produções publicadas na Zenkatu pelo estúdio e seus membros.
+            </p>
+          </div>
+          <span className="ml-auto shrink-0 rounded-full border border-border bg-background/60 px-2.5 py-1 text-xs font-semibold text-muted-foreground">
+            {obras.length}
+          </span>
+        </div>
+
+        {obrasCarregando ? (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {[1, 2, 3].map((indice) => (
+              <Skeleton key={indice} className="aspect-[2/3] rounded-xl" />
+            ))}
+          </div>
+        ) : obras.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-border py-10 text-center text-muted-foreground">
+            <Film className="mx-auto mb-2 h-8 w-8 opacity-30" />
+            <p className="text-sm font-medium">Nenhuma obra publicada ainda.</p>
+            <p className="mt-1 text-xs">As obras do estúdio aparecem aqui automaticamente.</p>
+          </div>
+        ) : (
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {obras.map((obra) => (
+              <li key={obra.id}>
+                <Link
+                  href={`/obra/${obra.slug}`}
+                  className="group block overflow-hidden rounded-xl border border-border bg-background/50 transition-colors hover:border-sky-300/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <div className="relative aspect-[2/3] overflow-hidden bg-secondary">
+                    <img
+                      src={
+                        obra.capaUrl ||
+                        `https://placehold.co/400x600/0F1C2E/1E3A8A?text=${encodeURIComponent(obra.titulo)}`
+                      }
+                      alt={obra.titulo}
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      loading="lazy"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
+                    <span className="absolute left-2 top-2 rounded-full border border-white/20 bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-white/90 backdrop-blur">
+                      {obra.ano}
+                    </span>
+                    <div className="absolute inset-x-0 bottom-0 p-2.5">
+                      <p className="line-clamp-2 font-display text-sm font-semibold leading-tight text-white drop-shadow">
+                        {obra.titulo}
+                      </p>
+                      <p className="mt-1 flex items-center gap-1 text-[10px] text-white/70">
+                        <Eye className="h-3 w-3" /> {obra.views ?? 0} visualizações
+                      </p>
+                    </div>
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="mt-5 rounded-2xl border border-border bg-card p-5 shadow-lg shadow-background/20 sm:p-6">

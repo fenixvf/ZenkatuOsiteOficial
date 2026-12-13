@@ -73,6 +73,34 @@ export function useEstudios() {
   });
 }
 
+export type EstudioObra = {
+  id: number;
+  titulo: string;
+  slug: string;
+  sinopse: string;
+  generos: string[];
+  status: string;
+  ano: number;
+  capaUrl: string;
+  bannerUrl: string;
+  tipografiaUrl: string | null;
+  views: number;
+  totalEps: number | null;
+  ownerId: string | null;
+};
+
+/** Obras publicadas pelo estúdio (dono e membros). */
+export function useEstudioObras(uids: string[]) {
+  const chave = uids.filter(Boolean).join(",");
+  return useQuery({
+    queryKey: ["estudios", "obras", chave],
+    queryFn: () =>
+      request<EstudioObra[]>(`/api/obras?uids=${encodeURIComponent(chave)}`),
+    enabled: !!chave,
+    staleTime: 60_000,
+  });
+}
+
 export function useEstudio(slug: string) {
   return useQuery({
     queryKey: ["estudios", "slug", slug],

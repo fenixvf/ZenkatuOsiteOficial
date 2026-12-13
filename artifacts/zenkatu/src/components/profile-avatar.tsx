@@ -60,6 +60,16 @@ export function ProfileAvatar({
 
   const frameUrl = moldura?.config.frameUrl;
   const camada = moldura?.config.frameLayer ?? "frente";
+  const frameEscala = Math.min(200, Math.max(30, moldura?.config.frameScale ?? 100));
+  const frameX = Math.min(80, Math.max(-80, moldura?.config.frameX ?? 0));
+  const frameY = Math.min(80, Math.max(-80, moldura?.config.frameY ?? 0));
+  const frameEstilo = {
+    width: `${128 * (frameEscala / 100)}%`,
+    height: `${128 * (frameEscala / 100)}%`,
+    left: "50%",
+    top: "50%",
+    transform: `translate(calc(-50% + ${frameX}%), calc(-50% + ${frameY}%))`,
+  } as const;
   const corMoldura = cores(moldura, cores(efeito, ["#f5b93b"])) as string[];
   const corEfeito = cores(efeito, corMoldura) as string[];
 
@@ -103,10 +113,8 @@ export function ProfileAvatar({
           alt=""
           aria-hidden="true"
           loading="lazy"
-          className={cn(
-            "pointer-events-none absolute -inset-[14%] z-0 h-[128%] w-[128%] object-contain",
-            animacao(moldura),
-          )}
+          className={cn("pointer-events-none absolute z-0 object-contain", animacao(moldura))}
+          style={frameEstilo}
         />
       )}
       <span
@@ -138,10 +146,8 @@ export function ProfileAvatar({
           alt=""
           aria-hidden="true"
           loading="lazy"
-          className={cn(
-            "pointer-events-none absolute -inset-[14%] z-20 h-[128%] w-[128%] object-contain",
-            animacao(moldura),
-          )}
+          className={cn("pointer-events-none absolute z-20 object-contain", animacao(moldura))}
+          style={frameEstilo}
         />
       )}
     </span>

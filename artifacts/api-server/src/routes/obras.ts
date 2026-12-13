@@ -17,7 +17,22 @@ const router = Router();
 
 router.get("/obras", async (req, res) => {
   try {
-    const obras = await db.select().from(obrasTable).orderBy(desc(obrasTable.updatedAt));
+    // `uids` filtra as obras de um estúdio (dono e membros).
+    const uids =
+      typeof req.query.uids === "string"
+        ? req.query.uids
+            .split(",")
+            .map((uid) => uid.trim())
+            .filter(Boolean)
+            .slice(0, 60)
+        : [];
+    const obras = uids.length
+      ? await db
+          .select()
+          .from(obrasTable)
+          .where(inArray(obrasTable.ownerId, uids))
+          .orderBy(desc(obrasTable.updatedAt))
+      : await db.select().from(obrasTable).orderBy(desc(obrasTable.updatedAt));
     res.json(obras.map(serializeObra));
   } catch (e) {
     req.log.error(e);

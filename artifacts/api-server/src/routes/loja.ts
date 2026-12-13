@@ -14,6 +14,7 @@ import {
   type LojaFrameLayer,
   type LojaItem,
   type LojaItemConfig,
+  type LojaItemExtra,
   type LojaItemTipo,
   type LojaRaridade,
 } from "@workspace/db";
@@ -297,9 +298,22 @@ function cleanColor(value: unknown): string | null {
   return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(color) ? color : null;
 }
 
-function cleanConfig(raw: unknown): LojaItemConfig {
-  if (!raw || typeof raw !== "object") return {};
-  const source = raw as Record<string, unknown>;
+/** Limites do ajuste do PNG da moldura. */
+function cleanFrameFit(config: LojaItemConfig, source: Record<string, unknown>) {
+  const scale = Number(source.frameScale);
+  if (Number.isFinite(scale) && scale > 0) {
+    config.frameScale = Math.min(200, Math.max(30, Math.round(scale)));
+  }
+  for (const key of ["frameX", "frameY"] as const) {
+    const value = Number(source[key]);
+    if (Number.isFinite(value)) {
+      config[key] = Math.min(80, Math.max(-80, Math.round(value)));
+    }
+  }
+}
+
+/** Lê apenas os campos de aparência de um item, sem as combinações. */
+function cleanBaseConfig(source: Record<string, unknown>): LojaItemConfig {
   const colors = Array.isArray(source.colors)
     ? source.colors.map(cleanColor).filter((color): color is string => !!color).slice(0, 3)
     : [];
@@ -315,6 +329,27 @@ function cleanConfig(raw: unknown): LojaItemConfig {
   if (layer) config.frameLayer = layer;
   const animation = ANIMACOES.find((option) => option === source.animation);
   if (animation) config.animation = animation;
+  cleanFrameFit(config, source);
+  return config;
+}
+
+function cleanConfig(raw: unknown): LojaItemConfig {
+  if (!raw || typeof raw !== "object") return {};
+  const source = raw as Record<string, unknown>;
+  const config = cleanBaseConfig(source);
+
+  const extrasRaw = Array.isArray(source.extras) ? source.extras : [];
+  const extras: LojaItemExtra[] = [];
+  for (const entry of extrasRaw) {
+    if (!entry || typeof entry !== "object") continue;
+    const tipo = TIPOS.find((option) => option === (entry as Record<string, unknown>).tipo);
+    if (!tipo) continue;
+    if (extras.some((extra) => extra.tipo === tipo)) continue;
+    extras.push({ ...cleanBaseConfig(entry as Record<string, unknown>), tipo });
+    if (extras.length >= 3) break;
+  }
+  if (extras.length) config.extras = extras;
+
   return config;
 }
 
@@ -433,24 +468,38 @@ async function cosmeticos() {
     mapa.set(row.uid, list);
   }
 
-  const pick = (list: Array<{ tipo: LojaItemTipo; item: LojaItem }>, tipo: LojaItemTipo) =>
-    list.find((entry) => entry.tipo === tipo)?.item ?? null;
-
   return [...mapa.entries()].map(([uid, list]) => {
-    const insignia = pick(list, "insignia");
-    const moldura = pick(list, "moldura");
-    const cor = pick(list, "cor");
-    const efeito = pick(list, "efeito");
+    type Aplicado = { nome: string; config: LojaItemConfig; imageUrl?: string | null };
+    const aplicado = new Map<LojaItemTipo, Aplicado>();
+
+    for (const tipo of TIPOS) {
+      const item = list.find((entry) => entry.tipo === tipo)?.item;
+      if (item) {
+        aplicado.set(tipo, { nome: item.nome, config: item.config ?? {}, imageUrl: item.imageUrl });
+      }
+    }
+
+    // Item combinado: as personalizações extras entram por cima das equipadas.
+    for (const entry of list) {
+      for (const extra of entry.item.config?.extras ?? []) {
+        if (!TIPOS.includes(extra.tipo)) continue;
+        aplicado.set(extra.tipo, { nome: entry.item.nome, config: extra });
+      }
+    }
+
+    const insignia = aplicado.get("insignia") ?? null;
+    const moldura = aplicado.get("moldura") ?? null;
+    const cor = aplicado.get("cor") ?? null;
+    const efeito = aplicado.get("efeito") ?? null;
+
     return {
       uid,
       insignia: insignia
-        ? { nome: insignia.nome, config: insignia.config ?? {}, imageUrl: insignia.imageUrl }
+        ? { nome: insignia.nome, config: insignia.config, imageUrl: insignia.imageUrl ?? null }
         : null,
-      moldura: moldura
-        ? { nome: moldura.nome, config: moldura.config ?? {}, imageUrl: moldura.imageUrl }
-        : null,
-      cor: cor ? { nome: cor.nome, config: cor.config ?? {} } : null,
-      efeito: efeito ? { nome: efeito.nome, config: efeito.config ?? {} } : null,
+      moldura,
+      cor,
+      efeito,
     };
   });
 }
