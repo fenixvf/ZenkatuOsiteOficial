@@ -12,7 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { Search, X, TrendingUp, Clock, Bell, BellOff, Loader2 } from "lucide-react";
+import { Search, X, TrendingUp, Clock, Bell, BellOff, Loader2, Smartphone } from "lucide-react";
 import { NotificationBell } from "@/components/notification-bell";
 import { CodigoResgate } from "@/components/codigo-resgate";
 import { useState, useRef, useEffect, useCallback } from "react";
@@ -344,6 +344,15 @@ export function GlobalHeader() {
             >
               <Search className="w-5 h-5" />
             </button>
+
+            <Link
+              href="/versao-app"
+              aria-label="Baixar a versão app"
+              className="flex items-center gap-1.5 rounded-lg px-2 py-2 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+            >
+              <Smartphone className="h-5 w-5" />
+              <span className="hidden text-xs font-semibold sm:inline">App</span>
+            </Link>
 
             {currentUser && <CodigoResgate />}
 

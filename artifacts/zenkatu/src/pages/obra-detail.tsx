@@ -345,6 +345,7 @@ export default function ObraDetail() {
   const { currentUser, userProfile, isAdmin } = useAuth();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const cosmeticosPorUid = useCosmeticosPorUid();
 
   const { data: obra, isLoading: loadingObra } = useGetObraBySlug(slug, {
     query: {
@@ -880,19 +881,34 @@ export default function ObraDetail() {
                 }>).map((member, idx) => {
                   const shell =
                     "flex w-[106px] shrink-0 snap-start flex-col items-center gap-2 text-center sm:w-[116px]";
+                  // Quem tem conta mostra a moldura, a insígnia e a cor do nome do perfil.
+                  const cosmeticos = member.uid ? cosmeticosPorUid.get(member.uid) ?? null : null;
                   const identity = (
                     <>
-                    <div className="h-[76px] w-[76px] shrink-0 overflow-hidden rounded-full border border-white/15 bg-secondary shadow-[0_8px_24px_rgba(0,0,0,.3)] sm:h-[88px] sm:w-[88px]">
-                      {member.fotoUrl ? (
-                        <img src={member.fotoUrl} alt={member.nome} className="h-full w-full object-cover" onError={e => { (e.currentTarget as HTMLImageElement).style.display = "none"; }} data-testid={`img-cast-${idx}`} />
-                      ) : (
-                        <div className="flex h-full w-full items-center justify-center text-xl font-bold text-muted-foreground">
-                          {member.nome[0]?.toUpperCase()}
-                        </div>
-                      )}
-                    </div>
+                    {cosmeticos ? (
+                      <ProfileAvatar
+                        photoUrl={member.fotoUrl}
+                        username={member.nome}
+                        size={80}
+                        cosmeticos={cosmeticos}
+                        className="!h-[76px] !w-[76px] sm:!h-[88px] sm:!w-[88px]"
+                      />
+                    ) : (
+                      <div className="h-[76px] w-[76px] shrink-0 overflow-hidden rounded-full border border-white/15 bg-secondary shadow-[0_8px_24px_rgba(0,0,0,.3)] sm:h-[88px] sm:w-[88px]">
+                        {member.fotoUrl ? (
+                          <img src={member.fotoUrl} alt={member.nome} className="h-full w-full object-cover" onError={e => { (e.currentTarget as HTMLImageElement).style.display = "none"; }} data-testid={`img-cast-${idx}`} />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center text-xl font-bold text-muted-foreground">
+                            {member.nome[0]?.toUpperCase()}
+                          </div>
+                        )}
+                      </div>
+                    )}
                     <div className="w-full min-w-0">
-                      <p className="truncate text-sm font-semibold leading-tight text-foreground" data-testid={`text-cast-name-${idx}`}>{member.nome}</p>
+                      <p className="flex items-center justify-center gap-1 text-sm font-semibold leading-tight text-foreground" data-testid={`text-cast-name-${idx}`}>
+                        <span className="truncate" style={estiloDoNome(cosmeticos)}>{member.nome}</span>
+                        <ProfileBadge cosmeticos={cosmeticos} />
+                      </p>
                       <p className="mt-0.5 truncate text-xs text-muted-foreground">{member.papel}</p>
                     </div>
                     </>
