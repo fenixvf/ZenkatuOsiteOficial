@@ -32,6 +32,7 @@ import {
   ANIMACOES,
   RARIDADES,
   TIPOS,
+  cosmeticosDoItem,
   formatarPreco,
   useAdminLoja,
   useAdminLojaMutation,
@@ -68,6 +69,7 @@ type Rascunho = {
   ativo: boolean;
   colors: string[];
   icon: string;
+  iconUrl: string;
   frameUrl: string;
   frameLayer: LojaFrameLayer;
   animation: LojaAnimacao;
@@ -102,6 +104,7 @@ function itemParaRascunho(item?: AdminLojaItem): Rascunho {
     ativo: item?.ativo ?? true,
     colors: config.colors?.length ? config.colors : ["#f5b93b", "#a855f7"],
     icon: config.icon ?? "",
+    iconUrl: config.iconUrl ?? "",
     frameUrl: config.frameUrl ?? "",
     frameLayer: config.frameLayer ?? "frente",
     animation: config.animation ?? "nenhuma",
@@ -110,20 +113,6 @@ function itemParaRascunho(item?: AdminLojaItem): Rascunho {
     frameY: config.frameY ?? 0,
     extras: (config.extras ?? []).map(extraParaRascunho),
   };
-}
-
-/** Aparência que o item entrega: o tipo principal mais as combinações. */
-function cosmeticosDoItem(item: AdminLojaItem): CosmeticoPerfil {
-  const base: CosmeticoPerfil = { uid: `admin-${item.id}`, insignia: null, moldura: null, cor: null, efeito: null };
-  const aplicar = (tipo: LojaItemTipo, config: LojaItemConfig) => {
-    if (tipo === "moldura") base.moldura = { nome: item.nome, config };
-    if (tipo === "insignia") base.insignia = { nome: item.nome, config };
-    if (tipo === "cor") base.cor = { nome: item.nome, config };
-    if (tipo === "efeito") base.efeito = { nome: item.nome, config };
-  };
-  aplicar(item.tipo as LojaItemTipo, item.config);
-  for (const extra of item.config.extras ?? []) aplicar(extra.tipo, extra);
-  return base;
 }
 
 function ChipFiltro({
@@ -299,6 +288,7 @@ export default function AdminLoja() {
     aplicar(rascunho.tipo, {
       colors: rascunho.colors,
       icon: rascunho.icon,
+      iconUrl: rascunho.iconUrl || null,
       frameUrl: rascunho.frameUrl || null,
       frameLayer: rascunho.frameLayer,
       animation: rascunho.animation,
@@ -341,6 +331,7 @@ export default function AdminLoja() {
       config: {
         colors: rascunho.colors.filter(Boolean),
         icon: rascunho.icon,
+        iconUrl: rascunho.iconUrl || null,
         frameUrl: rascunho.frameUrl || null,
         frameLayer: rascunho.frameLayer,
         animation: rascunho.animation,
@@ -852,13 +843,26 @@ export default function AdminLoja() {
                     </select>
                   </div>
 
-                  <div className="space-y-1">
-                    <Label htmlFor="item-icone">Ícone da insígnia (emoji)</Label>
+                  <div className="space-y-2">
+                    <Label htmlFor="item-icone">Insígnia: emoji</Label>
                     <Input
                       id="item-icone"
                       value={rascunho.icon}
                       placeholder="🐱"
                       onChange={(e) => setRascunho({ ...rascunho, icon: e.target.value })}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-1.5">
+                      <Upload className="h-3.5 w-3.5" /> Insígnia: imagem
+                    </Label>
+                    <ImageUploadField
+                      value={rascunho.iconUrl || null}
+                      onChange={(url) => setRascunho({ ...rascunho, iconUrl: url ?? "" })}
+                      previewClassName="h-16 w-16"
+                      fit="contain"
+                      hint="PNG quadrado com fundo transparente. A imagem substitui o emoji."
                     />
                   </div>
 
@@ -1061,6 +1065,18 @@ export default function AdminLoja() {
                     {rascunho.nome || "Nome do item"} · {RARIDADES[rascunho.raridade].label} ·{" "}
                     {formatarPreco(Math.round(Number(rascunho.precoReais.replace(",", ".")) * 100) || 0)}
                   </p>
+                  {rascunho.extras.length > 0 && (
+                    <div className="flex flex-wrap justify-center gap-1">
+                      {rascunho.extras.map((extra) => (
+                        <span
+                          key={extra.tipo}
+                          className="rounded-full border border-violet-300/40 bg-violet-500/10 px-2 py-0.5 text-[10px] font-semibold text-violet-200"
+                        >
+                          + {TIPOS[extra.tipo].label}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                   <p className="text-center text-[11px] text-muted-foreground/70">
                     A moldura PNG usa {rascunho.frameLayer === "frente" ? "frente da foto" : "volta da foto"}.
                   </p>

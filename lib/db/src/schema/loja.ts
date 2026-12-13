@@ -28,6 +28,8 @@ export type LojaItemExtra = {
   tipo: LojaItemTipo;
   colors?: string[];
   icon?: string;
+  /** PNG da insígnia, quando ela usa imagem em vez de emoji. */
+  iconUrl?: string | null;
   frameUrl?: string | null;
   frameLayer?: LojaFrameLayer;
   animation?: LojaAnimacao;
@@ -45,6 +47,8 @@ export type LojaItemConfig = {
   colors?: string[];
   /** Emoji ou texto curto da insígnia. */
   icon?: string;
+  /** PNG da insígnia. Substitui o emoji quando preenchido. */
+  iconUrl?: string | null;
   /** PNG da moldura (fundo transparente). */
   frameUrl?: string | null;
   /** "frente" desenha o PNG sobre a foto; "volta" deixa a foto por cima. */

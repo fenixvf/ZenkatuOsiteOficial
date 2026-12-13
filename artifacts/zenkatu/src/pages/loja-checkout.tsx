@@ -4,7 +4,13 @@ import { ArrowLeft, Check, Loader2, Lock, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth-context";
 import { ProfileAvatar } from "@/components/profile-avatar";
-import { formatarPreco, useCarrinhoIds, useCosmeticosPorUid, useLojaCatalogo } from "@/lib/loja";
+import {
+  cosmeticosDoItem,
+  formatarPreco,
+  useCarrinhoIds,
+  useCosmeticosPorUid,
+  useLojaCatalogo,
+} from "@/lib/loja";
 
 declare global {
   interface Window {
@@ -182,13 +188,11 @@ export default function LojaCheckout() {
                     photoUrl={foto}
                     username={nome}
                     size={44}
-                    cosmeticos={{
-                      uid: currentUser.uid,
-                      insignia: item.tipo === "insignia" ? { nome: item.nome, config: item.config } : null,
-                      moldura: item.tipo === "moldura" ? { nome: item.nome, config: item.config } : null,
-                      cor: item.tipo === "cor" ? { nome: item.nome, config: item.config } : null,
-                      efeito: item.tipo === "efeito" ? { nome: item.nome, config: item.config } : null,
-                    }}
+                    cosmeticos={cosmeticosDoItem(
+                      item,
+                      cosmeticosMap.get(currentUser.uid),
+                      currentUser.uid,
+                    )}
                   />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-foreground">{item.nome}</p>

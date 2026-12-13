@@ -10,6 +10,7 @@ export type LojaItemExtra = {
   tipo: LojaItemTipo;
   colors?: string[];
   icon?: string;
+  iconUrl?: string | null;
   frameUrl?: string | null;
   frameLayer?: LojaFrameLayer;
   animation?: LojaAnimacao;
@@ -21,6 +22,8 @@ export type LojaItemExtra = {
 export type LojaItemConfig = {
   colors?: string[];
   icon?: string;
+  /** PNG da insígnia. Substitui o emoji quando preenchido. */
+  iconUrl?: string | null;
   frameUrl?: string | null;
   frameLayer?: LojaFrameLayer;
   animation?: LojaAnimacao;
@@ -100,7 +103,6 @@ export type MeuItem = {
 };
 
 export type AdminLojaItem = LojaItem & { vendas: number; receita: number };
-
 export type AdminLojaCodigo = {
   id: number;
   codigo: string;
@@ -143,6 +145,34 @@ export const ANIMACOES: Record<LojaAnimacao, string> = {
   girar: "Girar",
   flutuar: "Flutuar",
 };
+
+/**
+ * Monta as personalizações que um item entrega, contando as combinações.
+ * As combinações entram por cima das personalizações que a conta já usa.
+ */
+export function cosmeticosDoItem(
+  item: { nome: string; tipo: LojaItemTipo; config: LojaItemConfig; imageUrl?: string | null },
+  base?: CosmeticoPerfil | null,
+  uid = "",
+): CosmeticoPerfil {
+  const visual: CosmeticoPerfil = {
+    uid,
+    insignia: base?.insignia ?? null,
+    moldura: base?.moldura ?? null,
+    cor: base?.cor ?? null,
+    efeito: base?.efeito ?? null,
+  };
+  const aplicar = (tipo: LojaItemTipo, config: LojaItemConfig) => {
+    const cosmetico: Cosmetico = { nome: item.nome, config, imageUrl: item.imageUrl ?? null };
+    if (tipo === "moldura") visual.moldura = cosmetico;
+    if (tipo === "insignia") visual.insignia = cosmetico;
+    if (tipo === "cor") visual.cor = cosmetico;
+    if (tipo === "efeito") visual.efeito = cosmetico;
+  };
+  aplicar(item.tipo, item.config);
+  for (const extra of item.config.extras ?? []) aplicar(extra.tipo, extra);
+  return visual;
+}
 
 export function formatarPreco(centavos: number) {
   return (Math.max(0, centavos) / 100).toLocaleString("pt-BR", {

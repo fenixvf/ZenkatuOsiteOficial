@@ -64,11 +64,11 @@ import { ProfileAvatar, ProfileBadge, estiloDoNome } from "@/components/profile-
 import {
   RARIDADES,
   TIPOS,
+  cosmeticosDoItem,
   useCosmeticosPorUid,
   useEquiparItem,
   useMeusItens,
   type CosmeticoPerfil,
-  type LojaItem,
 } from "@/lib/loja";
 
 // Somente links do Google Drive são aceitos no portfólio de voz.
@@ -89,18 +89,6 @@ function isDriveUrl(value: string) {
   } catch {
     return false;
   }
-}
-
-/** Monta a prévia de um item da loja como se ele estivesse equipado. */
-function cosmeticosDoItem(item: LojaItem): CosmeticoPerfil {
-  const visual = { nome: item.nome, config: item.config, imageUrl: item.imageUrl };
-  return {
-    uid: "",
-    insignia: item.tipo === "insignia" ? visual : null,
-    moldura: item.tipo === "moldura" ? visual : null,
-    cor: item.tipo === "cor" ? visual : null,
-    efeito: item.tipo === "efeito" ? visual : null,
-  };
 }
 
 export default function Perfil() {

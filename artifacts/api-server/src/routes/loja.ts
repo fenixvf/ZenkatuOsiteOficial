@@ -322,6 +322,9 @@ function cleanBaseConfig(source: Record<string, unknown>): LojaItemConfig {
   if (typeof source.icon === "string" && source.icon.trim()) {
     config.icon = source.icon.trim().slice(0, 8);
   }
+  if (typeof source.iconUrl === "string" && source.iconUrl.trim()) {
+    config.iconUrl = source.iconUrl.trim();
+  }
   if (typeof source.frameUrl === "string" && source.frameUrl.trim()) {
     config.frameUrl = source.frameUrl.trim();
   }

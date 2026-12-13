@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { cn } from "@/lib/utils";
 import type { Cosmetico, CosmeticoPerfil } from "@/lib/loja";
 
@@ -165,7 +165,8 @@ export function ProfileBadge({
   const insignia = cosmeticos?.insignia;
   if (!insignia) return null;
   const cor = cores(insignia, ["#f5b93b"]) as string[];
-  const conteudo = insignia.config.icon || insignia.config.frameUrl || insignia.imageUrl;
+  const imagem = insignia.config.iconUrl || insignia.config.frameUrl || insignia.imageUrl;
+  const conteudo = insignia.config.icon;
 
   return (
     <span
@@ -181,12 +182,8 @@ export function ProfileBadge({
         boxShadow: `0 0 10px -3px ${cor[0]}`,
       }}
     >
-      {insignia.config.frameUrl || insignia.imageUrl ? (
-        <img
-          src={(insignia.config.frameUrl || insignia.imageUrl) as string}
-          alt={insignia.nome}
-          className="h-full w-full object-cover"
-        />
+      {imagem ? (
+        <img src={imagem} alt={insignia.nome} className="h-full w-full object-cover" />
       ) : (
         <span aria-hidden="true">{conteudo || "✦"}</span>
       )}
@@ -195,13 +192,23 @@ export function ProfileBadge({
   );
 }
 
-/** Cor e brilho do nome, quando a pessoa equipou uma cor. */
-export function estiloDoNome(cosmeticos?: CosmeticoPerfil | null) {
+/**
+ * Cor e brilho do nome, quando a pessoa equipou uma cor.
+ * Com duas ou três cores o nome vira um gradiente.
+ */
+export function estiloDoNome(cosmeticos?: CosmeticoPerfil | null): CSSProperties | undefined {
   const cor = cosmeticos?.cor;
   if (!cor) return undefined;
   const list = cores(cor, ["#f5b93b"]) as string[];
+  const brilho = `0 0 14px ${list[list.length - 1]}66`;
+  if (list.length === 1) {
+    return { color: list[0], textShadow: brilho };
+  }
   return {
-    color: list[0],
-    textShadow: `0 0 14px ${list[0]}66`,
-  } as const;
+    backgroundImage: `linear-gradient(90deg, ${list.join(", ")})`,
+    WebkitBackgroundClip: "text",
+    backgroundClip: "text",
+    color: "transparent",
+    textShadow: brilho,
+  };
 }

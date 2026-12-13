@@ -25,6 +25,7 @@ import {
   ANIMACOES,
   RARIDADES,
   TIPOS,
+  cosmeticosDoItem,
   formatarPreco,
   useCarrinhoIds,
   useCosmeticosPorUid,
@@ -43,19 +44,8 @@ function previewDoItem(
   base: CosmeticoPerfil | null | undefined,
   uid: string,
 ): CosmeticoPerfil {
-  const cosmetico = { nome: item.nome, config: item.config, imageUrl: item.imageUrl };
-  const atual: CosmeticoPerfil = {
-    uid,
-    insignia: base?.insignia ?? null,
-    moldura: base?.moldura ?? null,
-    cor: base?.cor ?? null,
-    efeito: base?.efeito ?? null,
-  };
-  if (item.tipo === "moldura") atual.moldura = cosmetico;
-  if (item.tipo === "insignia") atual.insignia = cosmetico;
-  if (item.tipo === "cor") atual.cor = cosmetico;
-  if (item.tipo === "efeito") atual.efeito = cosmetico;
-  return atual;
+  // O helper aplica o item principal e também as combinações dele.
+  return cosmeticosDoItem(item, base, uid);
 }
 
 function ItemPreview({
@@ -82,6 +72,18 @@ function ItemPreview({
         <ProfileBadge cosmeticos={cosmeticos} />
         <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-sky-400" />
       </span>
+      {(item.config.extras?.length ?? 0) > 0 && (
+        <span className="flex flex-wrap justify-center gap-1">
+          {item.config.extras?.map((extra) => (
+            <span
+              key={extra.tipo}
+              className="rounded-full border border-violet-300/40 bg-violet-500/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-violet-200"
+            >
+              + {TIPOS[extra.tipo].label}
+            </span>
+          ))}
+        </span>
+      )}
       <span className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Prévia no perfil</span>
     </div>
   );
