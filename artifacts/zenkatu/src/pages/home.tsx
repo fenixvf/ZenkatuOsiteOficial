@@ -196,9 +196,9 @@ function EstudiosDaComunidade() {
 
   return (
     <section aria-label="Estúdios da comunidade">
-      <div className="mb-4 flex items-end justify-between gap-4">
+      <div className="mb-3 flex items-end justify-between gap-4">
         <div className="min-w-0">
-          <h3 className="font-display text-xl md:text-2xl font-bold tracking-wide border-l-2 border-violet-400 pl-4 text-foreground">
+          <h3 className="font-display text-xl md:text-2xl font-bold tracking-tight border-l-2 border-violet-400 pl-4 leading-tight text-foreground">
             Estúdios da Comunidade
           </h3>
           <p className="mt-1 pl-4 text-xs text-muted-foreground">
@@ -347,8 +347,8 @@ function ContinuarAssistindo() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="font-display text-xl md:text-2xl font-bold tracking-wide border-l-2 border-primary pl-4 text-foreground">
+      <div className="flex items-center justify-between mb-3">
+        <h3 className="font-display text-xl md:text-2xl font-bold tracking-tight border-l-2 border-primary pl-4 leading-tight text-foreground">
           Continuar Assistindo
         </h3>
         <button
@@ -432,9 +432,9 @@ function ContinuarAssistindo() {
 
 function SectionTitle({ title }: { title: string }) {
   return (
-    <div className="mb-6 flex items-end justify-between gap-4">
+    <div className="mb-4 flex items-end justify-between gap-4">
       <div>
-        <h3 className="font-display text-2xl md:text-3xl font-bold tracking-wide border-l-2 border-primary pl-4 text-foreground">{title}</h3>
+        <h3 className="font-display text-2xl md:text-3xl font-bold tracking-tight border-l-2 border-primary pl-4 leading-tight text-foreground">{title}</h3>
       </div>
       <span aria-hidden="true" className="hidden sm:block h-px flex-1 mb-2 ml-3 bg-gradient-to-r from-border/80 to-transparent" />
     </div>
@@ -472,12 +472,12 @@ function MaisBemAvaliadas() {
 
   return (
     <section aria-label="Mais bem avaliados da zenkatu" className="flex flex-col items-center">
-      <div className="mb-7 flex flex-col items-center gap-3 text-center">
+      <div className="mb-5 flex flex-col items-center gap-2 text-center">
         <span className="inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-500/10 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.24em] text-amber-300">
           <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
           Comunidade
         </span>
-        <h3 className="font-display text-2xl md:text-3xl font-bold tracking-wide text-foreground">
+        <h3 className="font-display text-2xl md:text-3xl font-bold tracking-tight leading-tight text-foreground">
           Mais bem avaliados da zenkatu
         </h3>
         <span aria-hidden="true" className="h-1 w-28 rounded-full bg-gradient-to-r from-amber-400 via-primary to-amber-400" />
@@ -664,7 +664,7 @@ function Top10() {
   return (
     <div>
       <SectionTitle title="Top 10 Mais Assistidos" />
-      <div className="space-y-4">
+      <div className="space-y-2.5">
         {obras.slice(0, 5).map((obra, index) => (
           <motion.div
             key={obra.id}
@@ -674,7 +674,7 @@ function Top10() {
           >
             <Link href={`/obra/${obra.slug}`}>
               <div className="group flex items-center gap-3 bg-card/60 hover:bg-card border border-white/8 hover:border-primary/40 p-3 rounded-sm transition-colors relative overflow-hidden">
-                <span className="font-display text-6xl md:text-7xl font-black text-white/[.035] italic -ml-2 select-none z-0 absolute right-2 bottom-[-15px]">
+                <span className="font-display text-6xl md:text-7xl font-black text-white/[.11] italic -ml-2 select-none z-0 absolute right-2 bottom-[-15px]">
                   {(index + 1).toString().padStart(2, "0")}
                 </span>
                 <span className="font-display text-3xl font-black text-primary italic w-12 text-center z-10">
@@ -787,12 +787,12 @@ export default function Home() {
       className="pb-16 overflow-hidden"
     >
       <HeroCarousel />
-      <div className="container max-w-screen-2xl px-4 md:px-8 py-10 md:py-14 space-y-14 md:space-y-16">
+      <div className="container max-w-screen-2xl px-4 md:px-8 py-6 md:py-8 space-y-8 md:space-y-10">
         <EstudiosDaComunidade />
         <ContinuarAssistindo />
         <MaisBemAvaliadas />
         <ObrasRecentes />
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.8fr)_minmax(290px,.82fr)] gap-10 lg:gap-12 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.8fr)_minmax(290px,.82fr)] gap-6 lg:gap-8 items-start">
           <EpisodiosRecentes />
           <Top10 />
         </div>
