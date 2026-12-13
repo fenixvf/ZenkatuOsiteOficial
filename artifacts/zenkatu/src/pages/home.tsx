@@ -523,7 +523,7 @@ function MaisBemAvaliadas() {
                     <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
                     {obra.media.toFixed(1)}
                   </span>
-                  <span className="absolute right-2 top-1 select-none font-display text-3xl font-black text-white/25 italic drop-shadow">
+                  <span className="absolute right-2 top-1 select-none font-display text-3xl font-black text-blue-500/60 italic drop-shadow">
                     {(idx + 1).toString().padStart(2, "0")}
                   </span>
                   <div className="absolute inset-x-0 bottom-0 p-3">
@@ -674,7 +674,7 @@ function Top10() {
           >
             <Link href={`/obra/${obra.slug}`}>
               <div className="group flex items-center gap-3 bg-card/60 hover:bg-card border border-white/8 hover:border-primary/40 p-3 rounded-sm transition-colors relative overflow-hidden">
-                <span className="font-display text-6xl md:text-7xl font-black text-blue-500/45 italic -ml-2 select-none z-0 absolute right-2 bottom-[-15px]">
+                <span className="font-display text-6xl md:text-7xl font-black text-blue-500/60 italic -ml-2 select-none z-0 absolute right-2 bottom-[-15px]">
                   {(index + 1).toString().padStart(2, "0")}
                 </span>
                 <span className="font-display text-3xl font-black text-primary italic w-12 text-center z-10">
